@@ -58,6 +58,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed } from 'vue'
 import { useAIChatStore } from '@/stores/aiChat'
 import { useTabsStore } from '@/stores/tabs'
+import { useConnectionStore } from '@/stores/connection'
 import { streamChatCompletion, continueWithToolResults } from '@/services/ai/aiChatService'
 import { executeTool } from '@/services/ai/toolExecutor'
 import { requiresApproval } from '@/services/ai/aiTools'
@@ -69,6 +70,7 @@ import AIChatInput from './ai/AIChatInput.vue'
 
 const aiChatStore = useAIChatStore()
 const tabsStore = useTabsStore()
+const connectionStore = useConnectionStore()
 
 const inputPlaceholder = computed(() => {
   if (!aiChatStore.isConfigured) {
@@ -239,8 +241,9 @@ async function executeToolCallOnly(messageId: string, toolCallId: string) {
 
   const { toolCall } = found
 
-  // Get the backend ID from the active tab - this is the source of truth
-  const backendId = tabsStore.activeTab?.backendId || null
+  // The active tab is the source of truth for the backend, query and results
+  const tab = tabsStore.activeTab
+  const backendId = tab?.backendId || null
 
   // Track execution timing
   const startedAt = Date.now()
@@ -253,7 +256,11 @@ async function executeToolCallOnly(messageId: string, toolCallId: string) {
 
   try {
     // Pass the backend ID explicitly to avoid Pinia store access issues in services
-    const result = await executeTool(toolCall, { backendId })
+    const result = await executeTool(toolCall, {
+      backendId,
+      tab,
+      backends: connectionStore.backends,
+    })
 
     const completedAt = Date.now()
     const latencyMs = completedAt - startedAt

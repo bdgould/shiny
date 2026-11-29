@@ -46,7 +46,7 @@ export default mergeConfig(
         // Raise these as coverage improves; never lower them.
         thresholds: {
           lines: 90,
-          functions: 88,
+          functions: 89,
           branches: 87,
           statements: 90,
         },

@@ -130,6 +130,9 @@ const toolDisplayName = computed(() => {
     runSparqlQuery: 'Run SPARQL Query',
     refreshOntologyCache: 'Refresh Ontology Cache',
     getQueryContext: 'Get Query Context',
+    getCurrentQuery: 'Read Current Query',
+    getQueryResults: 'Read Query Results',
+    getAppSettings: 'Read App Settings',
   }
   return names[props.toolCall.name] || props.toolCall.name
 })
@@ -143,6 +146,9 @@ const toolIcon = computed(() => {
     runSparqlQuery: 'zap',
     refreshOntologyCache: 'refresh',
     getQueryContext: 'book',
+    getCurrentQuery: 'file',
+    getQueryResults: 'eye',
+    getAppSettings: 'sliders',
   }
   return icons[props.toolCall.name] || 'wrench'
 })

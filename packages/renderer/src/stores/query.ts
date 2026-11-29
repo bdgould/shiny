@@ -76,13 +76,19 @@ export const useQueryStore = defineStore('query', () => {
 
     tabsStore.setTabExecuting(activeTab.id, true)
     const startTime = Date.now()
+    const executedQuery = activeTab.query
 
     try {
       // Use the Electron API to execute the query with selected backend
-      const response = await window.electronAPI.query.execute(activeTab.query, activeTab.backendId)
+      const response = await window.electronAPI.query.execute(executedQuery, activeTab.backendId)
       const duration = Date.now() - startTime
 
-      tabsStore.setTabResults(activeTab.id, response, response.queryType as QueryType)
+      tabsStore.setTabResults(
+        activeTab.id,
+        response,
+        response.queryType as QueryType,
+        executedQuery
+      )
 
       // Calculate result count from the SPARQL JSON payload in response.data.
       // CONSTRUCT/DESCRIBE return Turtle text rather than a countable structure, so

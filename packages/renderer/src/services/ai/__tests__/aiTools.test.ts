@@ -14,6 +14,9 @@ describe('aiTools', () => {
       'runSparqlQuery',
       'refreshOntologyCache',
       'getQueryContext',
+      'getCurrentQuery',
+      'getQueryResults',
+      'getAppSettings',
     ])
     for (const tool of aiTools) {
       expect(tool.type).toBe('function')

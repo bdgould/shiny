@@ -362,6 +362,22 @@ describe('useTabsStore', () => {
       expect(tab?.queryType).toBe('SELECT')
     })
 
+    it('records the query that produced the results, without persisting it', async () => {
+      const store = useTabsStore()
+      const tabId = store.createTab({ query: 'ASK { ?s ?p ?o }' })
+
+      store.setTabResults(tabId, { data: { boolean: true } }, 'ASK', 'ASK { ?s ?p ?o }')
+      expect(store.getTab(tabId)?.executedQuery).toBe('ASK { ?s ?p ?o }')
+
+      await new Promise((resolve) => setTimeout(resolve, 600)) // debounced persist
+      const [, json] = vi.mocked(localStorage.setItem).mock.calls.at(-1)!
+      const saved = JSON.parse(json)
+      expect(saved.tabs.at(-1).executedQuery).toBeNull()
+
+      store.setTabResults(tabId, {}, 'SELECT')
+      expect(store.getTab(tabId)?.executedQuery).toBeNull()
+    })
+
     it('should clear error when setting results', () => {
       const store = useTabsStore()
       const tabId = store.createTab()

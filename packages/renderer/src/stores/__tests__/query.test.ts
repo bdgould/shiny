@@ -162,6 +162,7 @@ describe('useQueryStore', () => {
       expect(store.isExecuting).toBe(false)
       expect(store.results).toEqual(response)
       expect(store.queryType).toBe('SELECT')
+      expect(useTabsStore().activeTab?.executedQuery).toBe('SELECT * WHERE { ?s ?p ?o }')
       expect(store.error).toBeNull()
       expect(history.entries).toHaveLength(1)
       expect(history.entries[0]).toMatchObject({
