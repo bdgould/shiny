@@ -151,6 +151,29 @@ describe('ToolCallCard', () => {
     expect(w.emitted('reject')).toHaveLength(1)
   })
 
+  it('rotates the chevron with the expanded state', async () => {
+    const w = mount(ToolCallCard, { props: { toolCall: tool({ status: 'completed' }) } })
+    const toggle = () => w.find('.expand-toggle')
+    expect(toggle().classes()).not.toContain('expanded')
+    expect(toggle().attributes('aria-expanded')).toBe('false')
+    await w.find('.tool-header').trigger('click')
+    expect(toggle().classes()).toContain('expanded')
+    expect(toggle().attributes('aria-expanded')).toBe('true')
+  })
+
+  it('collapses once a pending call is approved or rejected', async () => {
+    withBackend()
+    const w = mount(ToolCallCard, { props: { toolCall: tool() } })
+    expect(w.find('.tool-body').exists()).toBe(true)
+    await w.setProps({ toolCall: tool({ status: 'executing' }) })
+    expect(w.find('.tool-body').exists()).toBe(false)
+
+    // A later status change on an already-handled call leaves the user's choice alone.
+    await w.find('.tool-header').trigger('click')
+    await w.setProps({ toolCall: tool({ status: 'completed', result: { ok: true } }) })
+    expect(w.find('.tool-body').exists()).toBe(true)
+  })
+
   it('warns and disables approve when a backend tool has no backend', () => {
     useTabsStore().createTab()
     const w = mount(ToolCallCard, { props: { toolCall: tool({ name: 'runSparqlQuery' }) } })

@@ -95,6 +95,19 @@ describe('AISettingsView', () => {
     expect(w.find('.save-message').exists()).toBe(false)
   })
 
+  it('defaults the context budget and summarization model, and saves edits to them', async () => {
+    seedAI()
+    const w = await mountView()
+    expect(val(w, '#ai-context-budget')).toBe('24000')
+    expect(val(w, '#ai-summary-model')).toBe('')
+    expect(w.find('#ai-summary-model').attributes('placeholder')).toBe('gpt-4')
+
+    await w.find('#ai-context-budget').setValue('64000')
+    await w.find('#ai-summary-model').setValue('gpt-4o-mini')
+    await w.find('.btn-primary').trigger('click')
+    expect(read(AI_KEY)).toMatchObject({ contextTokenBudget: 64000, summaryModel: 'gpt-4o-mini' })
+  })
+
   it('shows an error when saving fails', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const w = await mountView()

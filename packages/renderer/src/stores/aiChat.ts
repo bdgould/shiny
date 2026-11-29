@@ -8,12 +8,14 @@ import type {
   ChatMessage,
   ToolCall,
   ConversationContext,
+  ConversationSummary,
   PersistedConversation,
 } from '../types/aiChat'
 import { useTabsStore } from './tabs'
 import { useConnectionStore } from './connection'
 import { useOntologyCacheStore } from './ontologyCache'
 import { aiSettingsRevision, getAISettings } from '../services/preferences/appSettings'
+import { dropOrphanToolMessages, trimToTurns } from '../services/ai/contextCompaction'
 
 const STORAGE_KEY = 'shiny:ai:conversation'
 const MAX_MESSAGES = 100
@@ -31,6 +33,10 @@ export const useAIChatStore = defineStore('aiChat', () => {
   const isLoading = ref(false)
   const isStreaming = ref(false)
   const error = ref<string | null>(null)
+  /** Summary standing in for older turns that are no longer sent to the model */
+  const summary = ref<ConversationSummary | null>(null)
+  /** Turns the latest request left out with no summary covering them */
+  const omittedTurns = ref(0)
 
   // Computed
   const hasMessages = computed(() => messages.value.length > 0)
@@ -189,6 +195,17 @@ export const useAIChatStore = defineStore('aiChat', () => {
   }
 
   /**
+   * Drop a message, e.g. an assistant turn whose request failed before producing anything
+   */
+  function removeMessage(messageId: string) {
+    const index = messages.value.findIndex((m) => m.id === messageId)
+    if (index !== -1) {
+      messages.value.splice(index, 1)
+      persistConversation()
+    }
+  }
+
+  /**
    * Update a tool call's status
    */
   function updateToolCallStatus(
@@ -247,7 +264,24 @@ export const useAIChatStore = defineStore('aiChat', () => {
   function clearConversation() {
     messages.value = []
     error.value = null
+    summary.value = null
+    omittedTurns.value = 0
     localStorage.removeItem(STORAGE_KEY)
+  }
+
+  /**
+   * Record what the latest request's compaction did
+   */
+  function applyCompaction(result: {
+    summary: ConversationSummary | null
+    summaryUpdated: boolean
+    omittedTurns: number
+  }) {
+    omittedTurns.value = result.omittedTurns
+    if (result.summaryUpdated) {
+      summary.value = result.summary
+      persistConversation()
+    }
   }
 
   /**
@@ -275,8 +309,9 @@ export const useAIChatStore = defineStore('aiChat', () => {
    * Trim messages to max limit
    */
   function trimMessages() {
+    // Whole turns only, so a tool call is never separated from its result.
     if (messages.value.length > MAX_MESSAGES) {
-      messages.value = messages.value.slice(-MAX_MESSAGES)
+      messages.value = trimToTurns(messages.value, MAX_MESSAGES)
     }
   }
 
@@ -287,6 +322,7 @@ export const useAIChatStore = defineStore('aiChat', () => {
     try {
       const data: PersistedConversation = {
         messages: messages.value,
+        summary: summary.value,
         lastUpdated: Date.now(),
       }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
@@ -303,11 +339,16 @@ export const useAIChatStore = defineStore('aiChat', () => {
       const stored = localStorage.getItem(STORAGE_KEY)
       if (stored) {
         const data = JSON.parse(stored) as PersistedConversation
-        // Mark any incomplete streaming messages as complete
-        messages.value = data.messages.map((m) => ({
+        // Mark any incomplete streaming messages as complete, and drop what older
+        // versions could leave behind: empty assistant turns from failed requests
+        // and tool results cut off from their call.
+        messages.value = dropOrphanToolMessages(
+          data.messages.filter((m) => m.role !== 'assistant' || m.content || m.toolCalls?.length)
+        ).map((m) => ({
           ...m,
           isStreaming: false,
         }))
+        summary.value = data.summary ?? null
       }
     } catch (err) {
       console.warn('Failed to restore AI conversation:', err)
@@ -323,6 +364,8 @@ export const useAIChatStore = defineStore('aiChat', () => {
     isLoading,
     isStreaming,
     error,
+    summary,
+    omittedTurns,
 
     // Computed
     hasMessages,
@@ -338,9 +381,11 @@ export const useAIChatStore = defineStore('aiChat', () => {
     startStreamingMessage,
     updateStreamingMessage,
     finalizeStreamingMessage,
+    removeMessage,
     updateToolCallStatus,
     findToolCall,
     clearConversation,
+    applyCompaction,
     setError,
     setLoading,
     setStreaming,

@@ -108,11 +108,23 @@ export interface QuickAction {
 }
 
 /**
+ * Summary standing in for older turns that no longer fit the model's context
+ */
+export interface ConversationSummary {
+  /** Summary text */
+  text: string
+  /** Last message the summary covers; later messages are still sent in full */
+  coversThroughMessageId: string
+}
+
+/**
  * Persisted conversation state
  */
 export interface PersistedConversation {
   /** Messages in the conversation */
   messages: ChatMessage[]
+  /** Summary of older turns, if the conversation has been compacted */
+  summary?: ConversationSummary | null
   /** When the conversation was last updated */
   lastUpdated: number
 }
@@ -175,6 +187,8 @@ export interface OpenAIStreamChunk {
   object: string
   created: number
   model: string
+  /** Present when the server reports a failure mid-stream */
+  error?: { message?: string }
   choices: Array<{
     index: number
     delta: {

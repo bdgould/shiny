@@ -89,6 +89,8 @@ describe('appSettings', () => {
         apiKey: '',
         temperature: 0.7,
         maxTokens: 1000,
+        contextTokenBudget: 24000,
+        summaryModel: '',
       },
       partial: { apiKey: 'sk-test', model: 'gpt-4o' },
     },

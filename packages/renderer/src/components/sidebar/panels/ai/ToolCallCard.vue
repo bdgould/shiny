@@ -2,6 +2,16 @@
   <div class="tool-call-card" :class="[`status-${toolCall.status}`]">
     <div class="tool-header" @click="toggleExpanded">
       <div class="tool-info">
+        <button
+          class="expand-toggle"
+          :class="{ expanded }"
+          :aria-label="expanded ? 'Collapse' : 'Expand'"
+          :aria-expanded="expanded"
+        >
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+            <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" />
+          </svg>
+        </button>
         <span class="tool-icon">{{ toolIcon }}</span>
         <span class="tool-name">{{ toolDisplayName }}</span>
         <span class="status-badge" :class="[`badge-${toolCall.status}`]">
@@ -11,9 +21,6 @@
           {{ formattedLatency }}
         </span>
       </div>
-      <button class="expand-toggle" :aria-label="expanded ? 'Collapse' : 'Expand'">
-        {{ expanded ? '−' : '+' }}
-      </button>
     </div>
 
     <div v-if="expanded" class="tool-body">
@@ -60,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import type { ToolCall } from '@/types/aiChat'
 import { useTabsStore } from '@/stores/tabs'
 import { useConnectionStore } from '@/stores/connection'
@@ -78,6 +85,16 @@ const tabsStore = useTabsStore()
 const connectionStore = useConnectionStore()
 
 const expanded = ref(props.toolCall.status === 'pending')
+
+// Pending calls open so the user can review them; once approved or rejected, fold them away.
+watch(
+  () => props.toolCall.status,
+  (status, previous) => {
+    if (previous === 'pending' && status !== 'pending') {
+      expanded.value = false
+    }
+  }
+)
 
 // Tools that require a backend connection
 const backendTools = new Set([
@@ -119,7 +136,7 @@ const toolIcon = computed(() => {
     listOntologyElements: '📋',
     getClassDetails: '📦',
     getPropertyDetails: '🔗',
-    runSparqlQuery: '▶',
+    runSparqlQuery: '⚡',
     refreshOntologyCache: '🔄',
     getQueryContext: '📖',
   }
@@ -252,15 +269,26 @@ function toggleExpanded() {
 .expand-toggle {
   background: none;
   border: none;
+  padding: 0;
   color: var(--color-text-secondary);
-  font-size: 16px;
   cursor: pointer;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 4px;
+  transition: transform 0.15s ease;
+}
+
+.expand-toggle.expanded {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .expand-toggle {
+    transition: none;
+  }
 }
 
 .expand-toggle:hover {

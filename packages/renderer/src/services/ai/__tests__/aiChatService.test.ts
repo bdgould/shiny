@@ -150,6 +150,18 @@ describe('aiChatService', () => {
         { role: 'assistant', content: 'done' },
       ])
     })
+
+    it('drops assistant turns with neither content nor tool calls', () => {
+      const messages: ChatMessage[] = [
+        { id: '1', role: 'user', content: 'hi', timestamp: 1 },
+        { id: '2', role: 'assistant', content: '', timestamp: 2 },
+        { id: '3', role: 'user', content: 'again', timestamp: 3 },
+      ]
+      expect(messagesToOpenAI(messages)).toEqual([
+        { role: 'user', content: 'hi' },
+        { role: 'user', content: 'again' },
+      ])
+    })
   })
 
   describe('streamChatCompletion', () => {
@@ -294,6 +306,38 @@ describe('aiChatService', () => {
       expect(warn).toHaveBeenCalledWith('Failed to parse SSE chunk:', '{broken', expect.anything())
     })
 
+    it('surfaces errors the server sends inside the stream', async () => {
+      setAISettings({ apiKey: 'k' })
+      fetchMock.mockResolvedValue(
+        streamResponse([sse({ error: { message: 'context length exceeded' } })])
+      )
+      const events = await collect(streamChatCompletion(userMsg, emptyContext))
+      expect(events).toEqual([{ type: 'error', error: 'context length exceeded' }])
+    })
+
+    it('uses a generic message for an in-stream error without one', async () => {
+      setAISettings({ apiKey: 'k' })
+      fetchMock.mockResolvedValue(streamResponse([sse({ error: {} })]))
+      const events = await collect(streamChatCompletion(userMsg, emptyContext))
+      expect(events).toEqual([{ type: 'error', error: 'API error during streaming' }])
+    })
+
+    it('reports an empty response with its finish reason', async () => {
+      setAISettings({ apiKey: 'k' })
+      fetchMock.mockResolvedValue(streamResponse([delta({}, 'length')]))
+      const events = await collect(streamChatCompletion(userMsg, emptyContext))
+      expect(events).toEqual([
+        { type: 'error', error: 'The model returned an empty response (finish reason: length).' },
+      ])
+    })
+
+    it('reports an empty response when the stream carries nothing', async () => {
+      setAISettings({ apiKey: 'k' })
+      fetchMock.mockResolvedValue(streamResponse(['data: [DONE]\n\n']))
+      const events = await collect(streamChatCompletion(userMsg, emptyContext))
+      expect(events).toEqual([{ type: 'error', error: 'The model returned an empty response.' }])
+    })
+
     it('reports the API error message on non-OK responses', async () => {
       setAISettings({ apiKey: 'k' })
       fetchMock.mockResolvedValue({
@@ -351,12 +395,227 @@ describe('aiChatService', () => {
       setAISettings({ apiKey: 'k' })
       fetchMock.mockResolvedValue(streamResponse([delta({ content: 'after tools' })]))
       const messages: ChatMessage[] = [
-        { id: '1', role: 'tool', content: '{}', timestamp: 0, toolCallId: 'c1' },
+        { id: '0', role: 'user', content: 'go', timestamp: 0 },
+        {
+          id: '1',
+          role: 'assistant',
+          content: '',
+          timestamp: 0,
+          toolCalls: [{ id: 'c1', name: 'searchOntology', arguments: {}, status: 'completed' }],
+        },
+        { id: '2', role: 'tool', content: '{}', timestamp: 0, toolCallId: 'c1' },
       ]
       const events = await collect(continueWithToolResults(messages, emptyContext))
       expect(events).toEqual([{ type: 'content', content: 'after tools' }, { type: 'done' }])
       const body = JSON.parse(fetchMock.mock.calls[0][1].body)
-      expect(body.messages[1]).toEqual({ role: 'tool', content: '{}', tool_call_id: 'c1' })
+      expect(body.messages[3]).toEqual({ role: 'tool', content: '{}', tool_call_id: 'c1' })
+    })
+  })
+
+  describe('context compaction in requests', () => {
+    const big = (label: string) => JSON.stringify({ type: 'select', data: label.repeat(4000) })
+
+    /** One user turn containing a tool round with a large result */
+    function toolTurn(n: number): ChatMessage[] {
+      return [
+        { id: `u${n}`, role: 'user', content: `question ${n}`, timestamp: n },
+        {
+          id: `a${n}`,
+          role: 'assistant',
+          content: '',
+          timestamp: n,
+          toolCalls: [
+            { id: `c${n}`, name: 'runSparqlQuery', arguments: { query: 'q' }, status: 'completed' },
+          ],
+        },
+        { id: `t${n}`, role: 'tool', content: big(`r${n}`), timestamp: n, toolCallId: `c${n}` },
+        { id: `f${n}`, role: 'assistant', content: `answer ${n}`, timestamp: n },
+      ]
+    }
+
+    const chatBody = (call = 0) => JSON.parse(fetchMock.mock.calls[call][1].body)
+    const jsonResponse = (body: unknown, ok = true, status = 200) => ({
+      ok,
+      status,
+      json: async () => body,
+    })
+
+    it("elides old tool results in the request without touching the caller's messages", async () => {
+      setAISettings({ apiKey: 'k', contextTokenBudget: 1000000 })
+      fetchMock.mockResolvedValue(streamResponse([delta({ content: 'ok' })]))
+      const messages = [...toolTurn(1), ...toolTurn(2), ...toolTurn(3)]
+      const original = messages[2].content
+
+      const events = await collect(streamChatCompletion(messages, emptyContext))
+      expect(events).toEqual([{ type: 'content', content: 'ok' }, { type: 'done' }])
+
+      const sent = chatBody().messages.filter((m: { role: string }) => m.role === 'tool')
+      expect(JSON.parse(sent[0].content)).toEqual({
+        type: 'select',
+        elided: expect.stringContaining('Older tool result removed'),
+      })
+      expect(sent[1].content).toBe(messages[6].content)
+      expect(sent[2].content).toBe(messages[10].content)
+      expect(messages[2].content).toBe(original)
+    })
+
+    it('strips unanswered tool calls and orphaned tool results from the request', async () => {
+      setAISettings({ apiKey: 'k' })
+      fetchMock.mockResolvedValue(streamResponse([delta({ content: 'ok' })]))
+      const messages: ChatMessage[] = [
+        { id: 'x', role: 'tool', content: '{}', timestamp: 0, toolCallId: 'gone' },
+        { id: 'u', role: 'user', content: 'hi', timestamp: 1 },
+        {
+          id: 'a',
+          role: 'assistant',
+          content: '',
+          timestamp: 2,
+          toolCalls: [{ id: 'c', name: 'runSparqlQuery', arguments: {}, status: 'executing' }],
+        },
+        { id: 'u2', role: 'user', content: 'still there?', timestamp: 3 },
+      ]
+      await collect(streamChatCompletion(messages, emptyContext))
+      expect(chatBody().messages.slice(1)).toEqual([
+        { role: 'user', content: 'hi' },
+        { role: 'user', content: 'still there?' },
+      ])
+    })
+
+    it('summarizes the oldest turns with the summary model when over budget', async () => {
+      setAISettings({
+        apiKey: 'k',
+        model: 'chat-model',
+        summaryModel: 'small-model',
+        contextTokenBudget: 4000,
+      })
+      fetchMock
+        .mockResolvedValueOnce(
+          jsonResponse({ choices: [{ message: { content: ' Earlier: found ex:Person. ' } }] })
+        )
+        .mockResolvedValueOnce(streamResponse([delta({ content: 'ok' })]))
+      const messages = [...toolTurn(1), ...toolTurn(2), ...toolTurn(3), ...toolTurn(4)]
+
+      const events = await collect(
+        streamChatCompletion(messages, emptyContext, {
+          summary: { text: 'Even earlier stuff.', coversThroughMessageId: 'not-in-history' },
+        })
+      )
+
+      expect(events[0].type).toBe('compaction')
+      expect(events[0].compaction).toMatchObject({
+        summaryUpdated: true,
+        omittedTurns: 0,
+        summary: { text: 'Earlier: found ex:Person.' },
+      })
+      const covered = events[0].compaction!.summary!.coversThroughMessageId
+      expect(covered).toMatch(/^f\d$/)
+
+      // Summary request: summary model, no tools, not streamed, carries the old summary + transcript
+      const summaryBody = chatBody(0)
+      expect(summaryBody.model).toBe('small-model')
+      expect(summaryBody.stream).toBe(false)
+      expect(summaryBody.tools).toBeUndefined()
+      expect(summaryBody.messages[1].content).toContain('Even earlier stuff.')
+      expect(summaryBody.messages[1].content).toContain('User: question 1')
+      expect(summaryBody.messages[1].content).toContain('Assistant called runSparqlQuery')
+
+      // Chat request: chat model, summary in the system prompt, dropped turns gone
+      const body = chatBody(1)
+      expect(body.model).toBe('chat-model')
+      expect(body.messages[0].content).toContain('## Earlier Conversation')
+      expect(body.messages[0].content).toContain('Earlier: found ex:Person.')
+      const users = body.messages.filter((m: { role: string }) => m.role === 'user')
+      expect(users[0].content).not.toBe('question 1')
+      expect(users[users.length - 1].content).toBe('question 4')
+    })
+
+    it('summarizes with the chat model when no summary model is set', async () => {
+      setAISettings({
+        apiKey: 'k',
+        model: 'chat-model',
+        summaryModel: '  ',
+        contextTokenBudget: 4000,
+      })
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse({ choices: [{ message: { content: 'S' } }] }))
+        .mockResolvedValueOnce(streamResponse([delta({ content: 'ok' })]))
+      await collect(
+        streamChatCompletion(
+          [...toolTurn(1), ...toolTurn(2), ...toolTurn(3), ...toolTurn(4)],
+          emptyContext
+        )
+      )
+      expect(chatBody(0).model).toBe('chat-model')
+      expect(chatBody(0).messages[1].content).not.toContain('Existing summary')
+    })
+
+    it.each([
+      ['an HTTP error', () => jsonResponse({}, false, 500)],
+      ['empty content', () => jsonResponse({ choices: [{ message: { content: '  ' } }] })],
+      ['a network failure', () => Promise.reject(new Error('down'))],
+    ])('omits the oldest turns and still sends when summarizing hits %s', async (_, response) => {
+      setAISettings({ apiKey: 'k', contextTokenBudget: 4000 })
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      fetchMock
+        .mockImplementationOnce(response)
+        .mockResolvedValueOnce(streamResponse([delta({ content: 'ok' })]))
+
+      const events = await collect(
+        streamChatCompletion(
+          [...toolTurn(1), ...toolTurn(2), ...toolTurn(3), ...toolTurn(4)],
+          emptyContext
+        )
+      )
+
+      expect(events[0]).toMatchObject({
+        type: 'compaction',
+        compaction: { summaryUpdated: false, summary: null },
+      })
+      expect(events[0].compaction!.omittedTurns).toBeGreaterThan(0)
+      expect(events.slice(1)).toEqual([{ type: 'content', content: 'ok' }, { type: 'done' }])
+      expect(chatBody(1).messages[0].content).toMatch(/\d+ earlier turn\(s\) were omitted/)
+      expect(warn).toHaveBeenCalled()
+    })
+
+    it('sends only what follows an existing summary and does not re-summarize under budget', async () => {
+      setAISettings({ apiKey: 'k' })
+      fetchMock.mockResolvedValue(streamResponse([delta({ content: 'ok' })]))
+      const messages = [...toolTurn(1), ...toolTurn(2)]
+
+      const events = await collect(
+        streamChatCompletion(messages, emptyContext, {
+          summary: { text: 'Turn one summary.', coversThroughMessageId: 'f1' },
+        })
+      )
+
+      expect(events).toEqual([{ type: 'content', content: 'ok' }, { type: 'done' }])
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      const body = chatBody()
+      expect(body.messages[0].content).toContain('Turn one summary.')
+      expect(body.messages[1]).toEqual({ role: 'user', content: 'question 2' })
+    })
+
+    it('falls back to the default budget when the setting is not a positive number', async () => {
+      setAISettings({ apiKey: 'k', contextTokenBudget: null })
+      fetchMock.mockResolvedValue(streamResponse([delta({ content: 'ok' })]))
+      const events = await collect(streamChatCompletion(toolTurn(1), emptyContext))
+      expect(events).toEqual([{ type: 'content', content: 'ok' }, { type: 'done' }])
+      expect(chatBody().messages).toHaveLength(5)
+    })
+  })
+
+  describe('buildSystemPrompt earlier-conversation section', () => {
+    it('is absent by default and tells the model old tool results may be elided', () => {
+      const p = buildSystemPrompt(emptyContext)
+      expect(p).not.toContain('## Earlier Conversation')
+      expect(p).toContain('Results of older tool calls may be elided')
+    })
+
+    it('includes the summary and the omitted-turn count', () => {
+      const p = buildSystemPrompt(emptyContext, undefined, { summary: 'S1', omittedTurns: 3 })
+      expect(p).toContain('## Earlier Conversation')
+      expect(p).toContain('S1')
+      expect(p).toContain('3 earlier turn(s) were omitted')
     })
   })
 })

@@ -25,6 +25,10 @@ export interface AIConnectionSettings {
   apiKey: string
   temperature?: number
   maxTokens?: number
+  /** Approximate token budget for each chat request; older turns are compacted beyond it */
+  contextTokenBudget?: number
+  /** Model used to summarize older turns; empty means use `model` */
+  summaryModel?: string
 }
 
 export interface GlobalCacheSettings {
@@ -87,6 +91,8 @@ const DEFAULT_AI_SETTINGS: AIConnectionSettings = {
   apiKey: '',
   temperature: 0.7,
   maxTokens: 1000,
+  contextTokenBudget: 24000,
+  summaryModel: '',
 }
 
 const DEFAULT_CACHE_SETTINGS: GlobalCacheSettings = {
