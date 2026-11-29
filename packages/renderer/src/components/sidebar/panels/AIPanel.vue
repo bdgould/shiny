@@ -21,6 +21,9 @@
       @reject-tool-call="handleRejectToolCall"
     />
 
+    <!-- Compaction notice -->
+    <div v-if="compactionNotice" class="compaction-notice">{{ compactionNotice }}</div>
+
     <!-- Error display -->
     <div v-if="aiChatStore.error" class="error-banner">
       <span class="error-text">{{ aiChatStore.error }}</span>
@@ -73,6 +76,17 @@ const inputPlaceholder = computed(() => {
   return 'Ask about your SPARQL query...'
 })
 
+const compactionNotice = computed(() => {
+  if (aiChatStore.omittedTurns > 0) {
+    const n = aiChatStore.omittedTurns
+    return `${n} older ${n === 1 ? 'turn is' : 'turns are'} not being sent to the model, to fit its context budget.`
+  }
+  if (aiChatStore.summary) {
+    return 'Older turns are sent to the model as a summary, to fit its context budget.'
+  }
+  return null
+})
+
 function openAISettings() {
   const existingTab = tabsStore.tabs.find((tab) => tab.settingsType === 'ai')
   if (existingTab) {
@@ -106,10 +120,20 @@ async function sendMessageAndStream(content: string) {
   // Add user message
   aiChatStore.addUserMessage(content)
   aiChatStore.setError(null)
+
+  await streamAssistantTurn(streamChatCompletion)
+}
+
+/**
+ * Stream one assistant turn into a new message, then run any tool calls it
+ * made that do not need approval.
+ */
+async function streamAssistantTurn(
+  startStream: typeof streamChatCompletion | typeof continueWithToolResults
+) {
   aiChatStore.setLoading(true)
   aiChatStore.setStreaming(true)
 
-  // Create streaming message
   const streamingMessage = aiChatStore.startStreamingMessage()
   const context = aiChatStore.buildContext()
 
@@ -117,20 +141,25 @@ async function sendMessageAndStream(content: string) {
     let accumulatedContent = ''
     let toolCalls: ToolCall[] = []
 
-    for await (const chunk of streamChatCompletion(aiChatStore.messages.slice(0, -1), context)) {
+    const stream = startStream(aiChatStore.messages.slice(0, -1), context, {
+      summary: aiChatStore.summary,
+    })
+    for await (const chunk of stream) {
       if (chunk.type === 'content' && chunk.content !== undefined) {
         accumulatedContent = chunk.content
         aiChatStore.updateStreamingMessage(streamingMessage.id, accumulatedContent)
       } else if (chunk.type === 'tool_calls' && chunk.toolCalls) {
         toolCalls = chunk.toolCalls
         aiChatStore.updateStreamingMessage(streamingMessage.id, accumulatedContent, toolCalls)
+      } else if (chunk.type === 'compaction' && chunk.compaction) {
+        aiChatStore.applyCompaction(chunk.compaction)
       } else if (chunk.type === 'error' && chunk.error) {
         aiChatStore.setError(chunk.error)
         break
       }
     }
 
-    aiChatStore.finalizeStreamingMessage(streamingMessage.id)
+    finishStreamingMessage(streamingMessage.id, accumulatedContent, toolCalls)
 
     // Process tool calls that don't require approval
     if (toolCalls.length > 0) {
@@ -142,6 +171,18 @@ async function sendMessageAndStream(content: string) {
   } finally {
     aiChatStore.setLoading(false)
     aiChatStore.setStreaming(false)
+  }
+}
+
+/**
+ * Finalize a streamed assistant turn, or discard it if it produced nothing
+ * (an empty turn would otherwise be replayed to the API on every later request).
+ */
+function finishStreamingMessage(messageId: string, content: string, toolCalls: ToolCall[]) {
+  if (!content && toolCalls.length === 0) {
+    aiChatStore.removeMessage(messageId)
+  } else {
+    aiChatStore.finalizeStreamingMessage(messageId)
   }
 }
 
@@ -245,42 +286,7 @@ async function executeToolCallOnly(messageId: string, toolCallId: string) {
 }
 
 async function continueConversation() {
-  aiChatStore.setLoading(true)
-  aiChatStore.setStreaming(true)
-
-  const streamingMessage = aiChatStore.startStreamingMessage()
-  const context = aiChatStore.buildContext()
-
-  try {
-    let accumulatedContent = ''
-    let toolCalls: ToolCall[] = []
-
-    for await (const chunk of continueWithToolResults(aiChatStore.messages.slice(0, -1), context)) {
-      if (chunk.type === 'content' && chunk.content !== undefined) {
-        accumulatedContent = chunk.content
-        aiChatStore.updateStreamingMessage(streamingMessage.id, accumulatedContent)
-      } else if (chunk.type === 'tool_calls' && chunk.toolCalls) {
-        toolCalls = chunk.toolCalls
-        aiChatStore.updateStreamingMessage(streamingMessage.id, accumulatedContent, toolCalls)
-      } else if (chunk.type === 'error' && chunk.error) {
-        aiChatStore.setError(chunk.error)
-        break
-      }
-    }
-
-    aiChatStore.finalizeStreamingMessage(streamingMessage.id)
-
-    // Process any new tool calls
-    if (toolCalls.length > 0) {
-      await processAutoApprovedToolCalls(streamingMessage.id, toolCalls)
-    }
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'An error occurred'
-    aiChatStore.setError(errorMessage)
-  } finally {
-    aiChatStore.setLoading(false)
-    aiChatStore.setStreaming(false)
-  }
+  await streamAssistantTurn(continueWithToolResults)
 }
 </script>
 
@@ -322,6 +328,13 @@ async function continueConversation() {
 
 .link-button:hover {
   color: #2563eb;
+}
+
+.compaction-notice {
+  padding: 6px 16px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  border-top: 1px solid var(--color-border);
 }
 
 .error-banner {

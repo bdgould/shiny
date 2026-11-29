@@ -7,6 +7,7 @@ import type {
   ChatMessage,
   ToolCall,
   ConversationContext,
+  ConversationSummary,
   OpenAIMessage,
   OpenAIStreamChunk,
 } from '../../types/aiChat'
@@ -16,11 +17,45 @@ import {
   getQueryContextSettings,
 } from '../preferences/appSettings'
 import { aiTools, requiresApproval } from './aiTools'
+import {
+  compactForRequest,
+  estimateTextTokens,
+  renderTranscript,
+  type CompactionResult,
+} from './contextCompaction'
+
+const DEFAULT_CONTEXT_TOKEN_BUDGET = 24000
+const SUMMARY_MAX_TOKENS = 500
+
+/** What earlier requests' compaction left out of the message list */
+export interface EarlierConversation {
+  /** Summary of compacted turns */
+  summary?: string | null
+  /** Turns omitted with no summary covering them */
+  omittedTurns?: number
+}
+
+export type ChatStreamEvent = {
+  type: 'content' | 'tool_calls' | 'compaction' | 'error' | 'done'
+  content?: string
+  toolCalls?: ToolCall[]
+  compaction?: CompactionResult
+  error?: string
+}
+
+export interface ChatStreamOptions {
+  /** Summary of turns compacted by earlier requests */
+  summary?: ConversationSummary | null
+}
 
 /**
  * Build the system prompt with context
  */
-export function buildSystemPrompt(context: ConversationContext, maxTokens?: number): string {
+export function buildSystemPrompt(
+  context: ConversationContext,
+  maxTokens?: number,
+  earlier?: EarlierConversation
+): string {
   const queryContextSettings = getQueryContextSettings()
 
   const parts: string[] = [
@@ -45,7 +80,8 @@ export function buildSystemPrompt(context: ConversationContext, maxTokens?: numb
     '- Explain concepts clearly',
     '- Suggest improvements and best practices',
     '- Point out potential issues or errors',
-    '- Use the ontology search tools to find relevant classes and properties'
+    '- Use the ontology search tools to find relevant classes and properties',
+    '- Results of older tool calls may be elided from the history to save context; call the tool again if you need the data'
   )
 
   // Add guidance to use query context tool
@@ -109,7 +145,82 @@ export function buildSystemPrompt(context: ConversationContext, maxTokens?: numb
     }
   }
 
+  // Add what compaction removed from the message list
+  if (earlier?.summary || earlier?.omittedTurns) {
+    parts.push('')
+    parts.push('## Earlier Conversation')
+    if (earlier.summary) {
+      parts.push(
+        'Older turns of this conversation were compacted to fit the context window. Summary of them:'
+      )
+      parts.push(earlier.summary)
+    }
+    if (earlier.omittedTurns) {
+      parts.push(
+        `${earlier.omittedTurns} earlier turn(s) were omitted to fit the context window and are not summarized here. If you need something from them, ask the user.`
+      )
+    }
+  }
+
   return parts.join('\n')
+}
+
+/**
+ * Summarize turns that are being compacted out of the conversation.
+ * Uses the configured summary model, falling back to the chat model.
+ */
+export async function summarizeConversation(
+  dropped: ChatMessage[],
+  previousSummary: string | null
+): Promise<string> {
+  const settings = getAISettings()
+  const baseUrl = normalizeBaseUrl(settings.endpoint)
+
+  const sections: string[] = []
+  if (previousSummary) {
+    sections.push(`Existing summary of even earlier turns:\n${previousSummary}`)
+  }
+  sections.push(`Transcript to summarize:\n${renderTranscript(dropped)}`)
+
+  const response = await fetch(`${baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${settings.apiKey}`,
+    },
+    body: JSON.stringify({
+      model: settings.summaryModel?.trim() || settings.model,
+      messages: [
+        {
+          role: 'system',
+          content: [
+            'You compact the older part of a conversation between a user and a SPARQL query assistant.',
+            'Write one summary that replaces the transcript (and the existing summary, if given). Keep:',
+            '- what the user is trying to do',
+            '- ontology facts discovered: exact IRIs, prefixes, class and property names',
+            '- queries that worked or failed, and why',
+            '- decisions made and open questions',
+            'Be factual and specific. Use at most 300 words. Output only the summary.',
+          ].join('\n'),
+        },
+        { role: 'user', content: sections.join('\n\n') },
+      ],
+      stream: false,
+      temperature: 0.2,
+      max_tokens: SUMMARY_MAX_TOKENS,
+    }),
+  })
+
+  if (!response.ok) {
+    throw new Error(`Summary request failed: ${response.status}`)
+  }
+
+  const body = await response.json()
+  const text = body?.choices?.[0]?.message?.content
+  if (typeof text !== 'string' || !text.trim()) {
+    throw new Error('Summary request returned no content')
+  }
+  return text.trim()
 }
 
 /**
@@ -125,6 +236,10 @@ export function messagesToOpenAI(messages: ChatMessage[]): OpenAIMessage[] {
         content: msg.content,
       })
     } else if (msg.role === 'assistant') {
+      // A turn that produced neither text nor tool calls (e.g. a failed request) carries
+      // nothing; sending it as `content: null` makes stricter servers reject every later request.
+      if (!msg.content && !msg.toolCalls?.length) continue
+
       const openaiMsg: OpenAIMessage = {
         role: 'assistant',
         content: msg.content || null,
@@ -169,13 +284,9 @@ interface PartialToolCall {
  */
 export async function* streamChatCompletion(
   messages: ChatMessage[],
-  context: ConversationContext
-): AsyncGenerator<{
-  type: 'content' | 'tool_calls' | 'error' | 'done'
-  content?: string
-  toolCalls?: ToolCall[]
-  error?: string
-}> {
+  context: ConversationContext,
+  options: ChatStreamOptions = {}
+): AsyncGenerator<ChatStreamEvent> {
   const settings = getAISettings()
 
   if (!settings.apiKey) {
@@ -187,8 +298,31 @@ export async function* streamChatCompletion(
   const url = `${baseUrl}/chat/completions`
 
   const maxTokens = settings.maxTokens ?? 2000
-  const systemPrompt = buildSystemPrompt(context, maxTokens)
-  const openaiMessages = messagesToOpenAI(messages)
+
+  // Keep the request inside the context budget: elide old tool results, then
+  // summarize (or, failing that, omit) the oldest turns.
+  const budget =
+    typeof settings.contextTokenBudget === 'number' && settings.contextTokenBudget > 0
+      ? settings.contextTokenBudget
+      : DEFAULT_CONTEXT_TOKEN_BUDGET
+  const overheadTokens =
+    estimateTextTokens(buildSystemPrompt(context, maxTokens)) +
+    estimateTextTokens(JSON.stringify(aiTools))
+  const compaction = await compactForRequest(messages, {
+    budget,
+    overheadTokens,
+    summary: options.summary,
+    summarize: summarizeConversation,
+  })
+  if (compaction.summaryUpdated || compaction.omittedTurns > 0) {
+    yield { type: 'compaction', compaction }
+  }
+
+  const systemPrompt = buildSystemPrompt(context, maxTokens, {
+    summary: compaction.summary?.text,
+    omittedTurns: compaction.omittedTurns,
+  })
+  const openaiMessages = messagesToOpenAI(compaction.messages)
 
   const requestBody = {
     model: settings.model,
@@ -232,6 +366,8 @@ export async function* streamChatCompletion(
     const decoder = new TextDecoder()
     let buffer = ''
     let accumulatedContent = ''
+    let sawToolCalls = false
+    let finishReason: string | null = null
     const partialToolCalls: Map<number, PartialToolCall> = new Map()
 
     while (true) {
@@ -258,7 +394,14 @@ export async function* streamChatCompletion(
           const jsonStr = trimmed.slice(6)
           try {
             const chunk: OpenAIStreamChunk = JSON.parse(jsonStr)
-            const choice = chunk.choices[0]
+
+            // Some servers report failures (e.g. context too long) inside the stream.
+            if (chunk.error) {
+              yield { type: 'error', error: chunk.error.message || 'API error during streaming' }
+              return
+            }
+
+            const choice = chunk.choices?.[0]
 
             if (!choice) continue
 
@@ -296,6 +439,10 @@ export async function* streamChatCompletion(
             }
 
             // Check if stream is complete
+            if (choice.finish_reason) {
+              finishReason = choice.finish_reason
+            }
+
             if (choice.finish_reason === 'tool_calls' || choice.finish_reason === 'stop') {
               // Convert partial tool calls to full tool calls
               if (partialToolCalls.size > 0) {
@@ -317,6 +464,7 @@ export async function* streamChatCompletion(
                   })
                 }
 
+                sawToolCalls = true
                 yield { type: 'tool_calls', toolCalls }
               }
             }
@@ -325,6 +473,16 @@ export async function* streamChatCompletion(
           }
         }
       }
+    }
+
+    if (!accumulatedContent && !sawToolCalls) {
+      yield {
+        type: 'error',
+        error: finishReason
+          ? `The model returned an empty response (finish reason: ${finishReason}).`
+          : 'The model returned an empty response.',
+      }
+      return
     }
 
     yield { type: 'done' }
@@ -339,13 +497,9 @@ export async function* streamChatCompletion(
  */
 export async function* continueWithToolResults(
   messages: ChatMessage[],
-  context: ConversationContext
-): AsyncGenerator<{
-  type: 'content' | 'tool_calls' | 'error' | 'done'
-  content?: string
-  toolCalls?: ToolCall[]
-  error?: string
-}> {
+  context: ConversationContext,
+  options: ChatStreamOptions = {}
+): AsyncGenerator<ChatStreamEvent> {
   // Reuse the same streaming logic
-  yield* streamChatCompletion(messages, context)
+  yield* streamChatCompletion(messages, context, options)
 }

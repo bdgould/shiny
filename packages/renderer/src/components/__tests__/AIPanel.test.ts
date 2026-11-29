@@ -6,14 +6,16 @@ import AIPanel from '../sidebar/panels/AIPanel.vue'
 import { useAIChatStore } from '@/stores/aiChat'
 import { useTabsStore } from '@/stores/tabs'
 import type { ToolCall } from '@/types/aiChat'
+import type { CompactionResult } from '@/services/ai/contextCompaction'
 import { streamChatCompletion, continueWithToolResults } from '@/services/ai/aiChatService'
 import { executeTool } from '@/services/ai/toolExecutor'
 import { saveAISettings } from '@/services/preferences/appSettings'
 
 type Chunk = {
-  type: 'content' | 'tool_calls' | 'error' | 'done'
+  type: 'content' | 'tool_calls' | 'compaction' | 'error' | 'done'
   content?: string
   toolCalls?: ToolCall[]
+  compaction?: CompactionResult
   error?: string
 }
 
@@ -165,6 +167,54 @@ describe('AIPanel - configured', () => {
     expect(w.find('.error-banner').text()).toContain('Rate limited')
     await w.find('.dismiss-button').trigger('click')
     expect(w.find('.error-banner').exists()).toBe(false)
+  })
+
+  it('discards the empty assistant turn when a request fails', async () => {
+    streamMock.mockImplementation(() => gen([{ type: 'error', error: 'Rate limited' }]))
+    mountPanel()
+    await send('hi')
+    expect(useAIChatStore().messages.map((m) => m.role)).toEqual(['user'])
+  })
+
+  it('stores a new summary, shows the summary notice and passes it to later requests', async () => {
+    const summary = { text: 'S', coversThroughMessageId: 'm1' }
+    streamMock.mockImplementation(() =>
+      gen([
+        {
+          type: 'compaction',
+          compaction: { messages: [], summary, summaryUpdated: true, omittedTurns: 0 },
+        },
+        { type: 'content', content: 'ok' },
+      ])
+    )
+    const w = mountPanel()
+    expect(w.find('.compaction-notice').exists()).toBe(false)
+    expect(streamMock).not.toHaveBeenCalled()
+
+    await send('hi')
+    expect(streamMock.mock.calls[0][2]).toEqual({ summary: null })
+    expect(useAIChatStore().summary).toEqual(summary)
+    expect(w.find('.compaction-notice').text()).toContain('sent to the model as a summary')
+
+    await send('again')
+    expect(streamMock.mock.calls[1][2]).toEqual({ summary })
+  })
+
+  it('shows how many turns were omitted when there is no summary for them', async () => {
+    const omit = (omittedTurns: number) => () =>
+      gen([
+        {
+          type: 'compaction',
+          compaction: { messages: [], summary: null, summaryUpdated: false, omittedTurns },
+        },
+        { type: 'content', content: 'ok' },
+      ])
+    streamMock.mockImplementationOnce(omit(1)).mockImplementationOnce(omit(3))
+    const w = mountPanel()
+    await send('hi')
+    expect(w.find('.compaction-notice').text()).toContain('1 older turn is not being sent')
+    await send('more')
+    expect(w.find('.compaction-notice').text()).toContain('3 older turns are not being sent')
   })
 
   it('shows thrown stream errors', async () => {

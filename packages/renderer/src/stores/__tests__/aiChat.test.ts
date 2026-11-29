@@ -176,10 +176,20 @@ describe('useAIChatStore', () => {
       expect(persisted().messages[0].content).toBe('Hello')
     })
 
+    it('removeMessage drops a message and persists', () => {
+      const store = useAIChatStore()
+      store.addUserMessage('keep')
+      const msg = store.startStreamingMessage()
+      store.removeMessage(msg.id)
+      expect(store.messages.map((m) => m.content)).toEqual(['keep'])
+      expect(persisted().messages).toHaveLength(1)
+    })
+
     it('ignores unknown message ids', () => {
       const store = useAIChatStore()
       store.updateStreamingMessage('nope', 'x')
       store.finalizeStreamingMessage('nope')
+      store.removeMessage('nope')
       expect(store.messages).toEqual([])
       expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
     })
@@ -270,12 +280,100 @@ describe('useAIChatStore', () => {
       expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
     })
 
+    it('trims whole turns so a tool result is never cut off from its call', () => {
+      const store = useAIChatStore()
+      // 34 turns of 3 messages = 102; a plain slice(-100) would start on a tool result.
+      for (let i = 0; i < 34; i++) {
+        store.addUserMessage(`q${i}`)
+        store.addAssistantMessage('', [toolCall(`c${i}`, 'completed')])
+        store.addToolMessage(`c${i}`, '{}')
+      }
+      expect(store.messages).toHaveLength(99)
+      expect(store.messages[0]).toMatchObject({ role: 'user', content: 'q1' })
+    })
+
+    it('applyCompaction stores and persists an updated summary and tracks omitted turns', () => {
+      const store = useAIChatStore()
+      store.addUserMessage('q')
+      const summary = { text: 'S', coversThroughMessageId: store.messages[0].id }
+
+      store.applyCompaction({ summary, summaryUpdated: true, omittedTurns: 0 })
+      expect(store.summary).toEqual(summary)
+      expect(persisted().summary).toEqual(summary)
+
+      // Without an update the stored summary is kept; only the omitted count changes.
+      store.applyCompaction({ summary: null, summaryUpdated: false, omittedTurns: 2 })
+      expect(store.summary).toEqual(summary)
+      expect(store.omittedTurns).toBe(2)
+    })
+
+    it('restores a persisted summary and clears it with the conversation', () => {
+      const store = useAIChatStore()
+      store.addUserMessage('q')
+      const summary = { text: 'S', coversThroughMessageId: store.messages[0].id }
+      store.applyCompaction({ summary, summaryUpdated: true, omittedTurns: 1 })
+
+      store.summary = null
+      store.restoreConversation()
+      expect(store.summary).toEqual(summary)
+
+      store.clearConversation()
+      expect(store.summary).toBeNull()
+      expect(store.omittedTurns).toBe(0)
+    })
+
+    it('restores conversations saved before summaries existed', () => {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          messages: [{ id: '1', role: 'user', content: 'old', timestamp: 0 }],
+          lastUpdated: 0,
+        })
+      )
+      const store = useAIChatStore()
+      store.restoreConversation()
+      expect(store.messages.map((m) => m.content)).toEqual(['old'])
+      expect(store.summary).toBeNull()
+    })
+
+    it('restoreConversation drops tool results cut off from their call', () => {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          messages: [
+            { id: '1', role: 'tool', content: '{}', timestamp: 0, toolCallId: 'gone' },
+            { id: '2', role: 'user', content: 'q', timestamp: 0 },
+          ],
+          lastUpdated: 0,
+        })
+      )
+      const store = useAIChatStore()
+      store.restoreConversation()
+      expect(store.messages.map((m) => m.id)).toEqual(['2'])
+    })
+
     it('restoreConversation reloads from storage', () => {
       const store = useAIChatStore()
       store.addUserMessage('saved')
       store.messages = []
       store.restoreConversation()
       expect(store.messages.map((m) => m.content)).toEqual(['saved'])
+    })
+
+    it('restoreConversation drops empty assistant turns left by failed requests', () => {
+      const store = useAIChatStore()
+      store.addUserMessage('q')
+      store.addAssistantMessage('')
+      store.addAssistantMessage('', [toolCall('a')])
+      store.addAssistantMessage('answer')
+      store.messages = []
+      store.restoreConversation()
+      expect(store.messages.map((m) => [m.role, m.content])).toEqual([
+        ['user', 'q'],
+        ['assistant', ''],
+        ['assistant', 'answer'],
+      ])
+      expect(store.messages[1].toolCalls).toHaveLength(1)
     })
   })
 

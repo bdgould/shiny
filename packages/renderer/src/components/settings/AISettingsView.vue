@@ -122,6 +122,41 @@
           />
           <span class="help-text">Maximum number of tokens in the response</span>
         </div>
+
+        <div class="form-group">
+          <label for="ai-context-budget">Context Budget (tokens)</label>
+          <input
+            id="ai-context-budget"
+            v-model.number="settings.contextTokenBudget"
+            type="number"
+            min="2000"
+            max="2000000"
+            step="1000"
+          />
+          <span class="help-text"
+            >Approximate size limit for each chat request. When a conversation grows past it, older
+            tool results are trimmed and the oldest turns are replaced by a summary. Set it below
+            your model's context window.</span
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="ai-summary-model">Summarization Model</label>
+          <input
+            id="ai-summary-model"
+            v-model="settings.summaryModel"
+            type="text"
+            list="ai-summary-model-options"
+            :placeholder="settings.model || 'Same as chat model'"
+          />
+          <datalist id="ai-summary-model-options">
+            <option v-for="model in availableModels" :key="model" :value="model" />
+          </datalist>
+          <span class="help-text"
+            >Model used to summarize older turns. Leave blank to use the chat model; a smaller,
+            cheaper model works well here.</span
+          >
+        </div>
       </div>
 
       <div class="settings-section">
@@ -233,6 +268,8 @@ const settings = ref<AIConnectionSettings>({
   apiKey: '',
   temperature: 0.7,
   maxTokens: 1000,
+  contextTokenBudget: 24000,
+  summaryModel: '',
 })
 
 const queryContextSettings = ref<QueryContextSettings>({
@@ -289,6 +326,8 @@ function resetToDefaults() {
     apiKey: '',
     temperature: 0.7,
     maxTokens: 1000,
+    contextTokenBudget: 24000,
+    summaryModel: '',
   }
   queryContextSettings.value = {
     enabled: false,
