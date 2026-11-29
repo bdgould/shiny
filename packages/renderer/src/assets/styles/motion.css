@@ -1,0 +1,257 @@
+/*
+ * Motion. Transitions explain a state change and stay under 300ms.
+ * Distances come from tokens, so reduced motion keeps the fade and drops the travel.
+ */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--shift-sm));
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(var(--scale-enter));
+  }
+}
+
+/* Indeterminate progress: a short bar travelling along a track */
+@keyframes progress-sweep {
+  0% {
+    transform: translateX(-100%) scaleX(0.35);
+  }
+  50% {
+    transform: translateX(20%) scaleX(0.6);
+  }
+  100% {
+    transform: translateX(100%) scaleX(0.35);
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* View swaps: mounting a new view or panel */
+.view-enter {
+  animation: rise-in var(--dur-base) var(--ease-out) both;
+}
+
+/* <Transition name="fade"> */
+.fade-enter-active {
+  transition: opacity var(--dur-base) ease;
+}
+
+.fade-leave-active {
+  transition: opacity var(--dur-fast) ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* <Transition name="swap" mode="out-in">: one view replaces another in place */
+.swap-enter-active {
+  transition:
+    opacity var(--dur-base) ease,
+    transform var(--dur-base) var(--ease-out);
+}
+
+.swap-leave-active {
+  transition: opacity 70ms ease;
+}
+
+.swap-enter-from {
+  opacity: 0;
+  transform: translateY(var(--shift-sm));
+}
+
+.swap-leave-to {
+  opacity: 0;
+}
+
+/* <Transition name="reveal">: an inline message dropping in under its trigger */
+.reveal-enter-active {
+  transition:
+    opacity var(--dur-base) ease,
+    transform var(--dur-base) var(--ease-out);
+}
+
+.reveal-leave-active {
+  transition: opacity var(--dur-fast) ease;
+}
+
+.reveal-enter-from {
+  opacity: 0;
+  transform: translateY(calc(var(--shift-sm) * -1));
+}
+
+.reveal-leave-to {
+  opacity: 0;
+}
+
+/* <Transition name="dialog">: scrim fades, the sheet scales up from just under size */
+.dialog-enter-active {
+  transition: opacity var(--dur-base) ease;
+}
+
+.dialog-leave-active {
+  transition: opacity var(--dur-fast) ease;
+}
+
+/* The sheet settles while the scrim is still fading, so text never snaps after the fade */
+.dialog-enter-active .dialog {
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.dialog-leave-active .dialog {
+  transition: transform var(--dur-fast) ease-in;
+}
+
+.dialog-enter-from,
+.dialog-leave-to {
+  opacity: 0;
+}
+
+.dialog-enter-from .dialog,
+.dialog-leave-to .dialog {
+  transform: translateY(var(--shift-md)) scale(var(--scale-enter));
+}
+
+/* Skeleton block used while content loads */
+.skeleton {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--color-bg-subtle) 0%,
+    var(--color-bg-active) 45%,
+    var(--color-bg-subtle) 90%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* Indeterminate progress line pinned to the top edge of a region */
+.progress-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.progress-line::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color-primary-text);
+  transform-origin: left center;
+  /* Start part-way through the sweep so the line is on screen from the first frame */
+  animation: progress-sweep 1.15s var(--ease-in-out) -0.4s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-line::before {
+    animation: pulse-dot 1.6s ease-in-out infinite;
+  }
+}
+
+/* <TransitionGroup name="list">: rows fade in place and the rest of the list closes up */
+.list-enter-active {
+  transition:
+    opacity var(--dur-base) ease,
+    transform var(--dur-base) var(--ease-out);
+}
+
+.list-leave-active {
+  position: absolute;
+  left: 0;
+  right: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.list-enter-from {
+  opacity: 0;
+  transform: translateY(var(--shift-sm));
+}
+
+.list-leave-to {
+  opacity: 0;
+}
+
+.list-move {
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+/*
+ * A fresh result set lands row by row: the first eight rows settle in sequence
+ * and everything is in place within 300ms. Rows drop in from above so the
+ * entrance never overflows the scrolling table.
+ */
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--shift-sm) * -1));
+  }
+}
+
+.results-fresh .results-table tbody tr:nth-child(-n + 8) {
+  animation: row-in var(--dur-base) var(--ease-out) both;
+}
+
+.results-fresh .results-table tbody tr:nth-child(2) {
+  animation-delay: 16ms;
+}
+.results-fresh .results-table tbody tr:nth-child(3) {
+  animation-delay: 32ms;
+}
+.results-fresh .results-table tbody tr:nth-child(4) {
+  animation-delay: 48ms;
+}
+.results-fresh .results-table tbody tr:nth-child(5) {
+  animation-delay: 64ms;
+}
+.results-fresh .results-table tbody tr:nth-child(6) {
+  animation-delay: 80ms;
+}
+.results-fresh .results-table tbody tr:nth-child(7) {
+  animation-delay: 96ms;
+}
+.results-fresh .results-table tbody tr:nth-child(8) {
+  animation-delay: 112ms;
+}

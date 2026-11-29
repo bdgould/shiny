@@ -1,0 +1,161 @@
+/*
+ * Design tokens. Components read these and never hardcode colour, radius,
+ * type size or timing. Light is the default; dark follows the OS.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces: content, chrome (bars), sidebar, raised (dialogs, popovers) */
+  --color-bg-main: #ffffff;
+  --color-bg-header: #f5f6f8;
+  --color-bg-sidebar: #f9fafb;
+  --color-bg-editor: #ffffff;
+  --color-bg-input: #ffffff;
+  --color-bg-elevated: #ffffff;
+  --color-bg-subtle: #f1f3f5;
+  --color-bg-hover: #eceef2;
+  --color-bg-active: #e2e5ea;
+  --color-bg-scrim: rgba(18, 22, 30, 0.42);
+
+  --color-text-primary: #16181d;
+  --color-text-secondary: #565c67;
+  --color-text-tertiary: #6f7581;
+  --color-text-on-primary: #ffffff;
+
+  --color-border: #e1e4e9;
+  --color-border-strong: #c9ced6;
+
+  /* Accent: fills use -primary, text and icons on a surface use -primary-text */
+  --color-primary: #0b62c8;
+  --color-primary-hover: #0a55ae;
+  --color-primary-text: #0b5cbd;
+  --color-primary-alpha: rgba(11, 98, 200, 0.1);
+  --color-focus-ring: rgba(11, 98, 200, 0.45);
+
+  --color-error: #c4302b;
+  --color-success: #1c8048;
+  --color-warning: #a85a00;
+  --color-error-alpha: rgba(196, 48, 43, 0.09);
+  --color-success-alpha: rgba(28, 128, 72, 0.1);
+  --color-warning-alpha: rgba(168, 90, 0, 0.1);
+  --color-error-border: rgba(196, 48, 43, 0.35);
+  --color-success-border: rgba(28, 128, 72, 0.35);
+  --color-warning-border: rgba(168, 90, 0, 0.35);
+  --color-danger-fill: #c4302b;
+  --color-danger-fill-hover: #a92622;
+  --color-success-fill: #1c8048;
+  --color-success-fill-hover: #166a3b;
+
+  /* RDF term colours in result cells */
+  --color-term-literal: #6a3fd0;
+  --color-term-bnode: #9a5a00;
+
+  --shadow-sm: 0 1px 2px rgba(18, 22, 30, 0.06);
+  --shadow-md: 0 4px 14px -2px rgba(18, 22, 30, 0.12), 0 1px 3px rgba(18, 22, 30, 0.06);
+  --shadow-lg: 0 18px 44px -10px rgba(18, 22, 30, 0.28), 0 4px 12px rgba(18, 22, 30, 0.08);
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-full: 999px;
+
+  /* Type: a dense desktop scale, one family for UI and one for code and data */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', 'Inter', 'Roboto',
+    'Ubuntu', 'Cantarell', 'Helvetica Neue', sans-serif;
+  --font-mono:
+    ui-monospace, 'SF Mono', 'Menlo', 'Monaco', 'Cascadia Mono', 'Ubuntu Mono', 'Consolas',
+    monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+
+  /* Control heights */
+  --control-sm: 24px;
+  --control-md: 28px;
+  --control-lg: 32px;
+
+  /* Motion. Reduced motion zeroes the distances and keeps the fades. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.25, 1);
+  --dur-fast: 110ms;
+  --dur-base: 170ms;
+  --dur-slow: 260ms;
+  /* Transitions that move layout (drawer width, pane split, tab width) */
+  --dur-layout: 260ms;
+  --shift-sm: 4px;
+  --shift-md: 10px;
+  --scale-press: 0.97;
+  --scale-enter: 0.97;
+
+  /* Layout */
+  --top-bar-height: 40px;
+  --sidebar-icon-bar-width: 48px;
+  --sidebar-drawer-min-width: 200px;
+  --sidebar-drawer-max-width: 600px;
+  --sidebar-transition-speed: var(--dur-slow);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg-main: #18191c;
+    --color-bg-header: #1f2024;
+    --color-bg-sidebar: #1c1d20;
+    --color-bg-editor: #18191c;
+    --color-bg-input: #25262b;
+    --color-bg-elevated: #24252a;
+    --color-bg-subtle: #212226;
+    --color-bg-hover: #2a2c31;
+    --color-bg-active: #33353b;
+    --color-bg-scrim: rgba(0, 0, 0, 0.55);
+
+    --color-text-primary: #e7e8eb;
+    --color-text-secondary: #a3a7b0;
+    --color-text-tertiary: #868a94;
+
+    --color-border: #2e3036;
+    --color-border-strong: #41444c;
+
+    --color-primary: #2a72cb;
+    --color-primary-hover: #3a82db;
+    --color-primary-text: #74b3f6;
+    --color-primary-alpha: rgba(88, 160, 240, 0.16);
+    --color-focus-ring: rgba(116, 179, 246, 0.6);
+
+    --color-error: #f47067;
+    --color-success: #57c38c;
+    --color-warning: #e9a23b;
+    --color-error-alpha: rgba(244, 112, 103, 0.13);
+    --color-success-alpha: rgba(87, 195, 140, 0.13);
+    --color-warning-alpha: rgba(233, 162, 59, 0.13);
+    --color-error-border: rgba(244, 112, 103, 0.4);
+    --color-success-border: rgba(87, 195, 140, 0.4);
+    --color-warning-border: rgba(233, 162, 59, 0.4);
+    --color-danger-fill: #c93c37;
+    --color-danger-fill-hover: #dc4a44;
+    --color-success-fill: #23804d;
+    --color-success-fill-hover: #2a935a;
+
+    --color-term-literal: #b9a2ff;
+    --color-term-bnode: #e5a94e;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 6px 16px -2px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+    --shadow-lg: 0 20px 48px -10px rgba(0, 0, 0, 0.65), 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --shift-sm: 0px;
+    --shift-md: 0px;
+    --scale-press: 1;
+    --scale-enter: 1;
+    --dur-slow: 170ms;
+    --dur-layout: 0ms;
+  }
+}

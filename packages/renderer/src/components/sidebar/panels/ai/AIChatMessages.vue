@@ -1,7 +1,7 @@
 <template>
   <div ref="messagesContainer" class="chat-messages">
     <div v-if="messages.length === 0" class="empty-state">
-      <div class="empty-icon">💬</div>
+      <AppIcon name="sparkles" :size="24" class="empty-icon" />
       <div class="empty-title">Ask me about your SPARQL query</div>
       <div class="empty-subtitle">I can help you write, optimize, and debug SPARQL queries.</div>
     </div>
@@ -19,6 +19,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { ref, computed, watch, nextTick } from 'vue'
 import type { ChatMessage } from '@/types/aiChat'
 import AIChatMessage from './AIChatMessage.vue'
@@ -71,7 +72,7 @@ function scrollToBottom() {
 .chat-messages {
   flex: 1;
   overflow-y: auto;
-  padding: 16px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
 }
@@ -88,22 +89,21 @@ function scrollToBottom() {
 }
 
 .empty-icon {
-  font-size: 48px;
-  margin-bottom: 16px;
-  opacity: 0.5;
+  margin-bottom: 12px;
+  color: var(--color-text-tertiary);
 }
 
 .empty-title {
-  font-size: 16px;
-  font-weight: 500;
+  margin-bottom: 4px;
+  font-size: var(--text-md);
+  font-weight: 600;
   color: var(--color-text-primary);
-  margin-bottom: 8px;
 }
 
 .empty-subtitle {
-  font-size: 14px;
-  max-width: 200px;
-  line-height: 1.4;
+  max-width: 30ch;
+  font-size: var(--text-sm);
+  line-height: 1.5;
 }
 
 .messages-list {

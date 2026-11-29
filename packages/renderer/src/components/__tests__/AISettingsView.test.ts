@@ -231,7 +231,7 @@ describe('AISettingsView', () => {
     await w.find('.btn-fetch-models').trigger('click')
     await w.find('.btn-test').trigger('click')
     await flushPromises()
-    await w.find('.btn-secondary').trigger('click')
+    await w.find('.settings-actions .btn-secondary').trigger('click')
     expect(w.find('.test-result').exists()).toBe(false)
     expect(w.find('select#ai-model').exists()).toBe(false)
     expect(val(w, '#ai-endpoint')).toBe('https://api.openai.com/v1')

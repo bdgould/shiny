@@ -1,5 +1,5 @@
 <template>
-  <div class="chat-header">
+  <div class="chat-header panel-header">
     <div class="header-left">
       <h2 class="header-title">AI Assistant</h2>
       <span class="status-dot" :class="{ configured: isConfigured }" :title="statusTitle"></span>
@@ -7,31 +7,19 @@
     <div class="header-right">
       <button
         v-if="hasMessages"
-        class="clear-button"
+        class="clear-button btn-icon"
         title="Clear conversation"
+        aria-label="Clear conversation"
         @click="$emit('clear')"
       >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <polyline points="3 6 5 6 21 6"></polyline>
-          <path
-            d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
-          ></path>
-        </svg>
+        <AppIcon name="trash" :size="14" />
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed } from 'vue'
 
 const props = defineProps<{
@@ -49,63 +37,29 @@ const statusTitle = computed(() => {
 </script>
 
 <style scoped>
-.chat-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-background);
-}
-
 .header-left {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.header-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-text-primary);
+  min-width: 0;
 }
 
 .status-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
   border-radius: 50%;
-  background: var(--color-error, #ef4444);
+  background: var(--color-text-tertiary);
+  transition: background-color var(--dur-base) ease;
 }
 
 .status-dot.configured {
-  background: var(--color-success, #22c55e);
+  background: var(--color-success);
 }
 
 .header-right {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-
-.clear-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-}
-
-.clear-button:hover {
-  background: var(--color-bg-hover);
-  color: var(--color-text-primary);
+  gap: 4px;
 }
 </style>

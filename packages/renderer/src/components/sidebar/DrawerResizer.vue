@@ -1,5 +1,5 @@
 <template>
-  <div class="drawer-resizer" @mousedown="startResize"></div>
+  <div class="drawer-resizer" :class="{ resizing: isResizing }" @mousedown="startResize"></div>
 </template>
 
 <script setup lang="ts">
@@ -49,25 +49,44 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* A zero-width handle that overlaps the drawer edge, so it costs no layout */
 .drawer-resizer {
-  width: 4px;
-  height: 100%;
-  background: transparent;
-  cursor: col-resize;
   position: relative;
+  width: 0;
+  height: 100%;
   flex-shrink: 0;
-}
-
-.drawer-resizer:hover {
-  background: var(--color-primary-alpha);
+  z-index: 5;
 }
 
 .drawer-resizer::before {
   content: '';
   position: absolute;
-  left: -2px;
-  right: -2px;
   top: 0;
   bottom: 0;
+  left: -4px;
+  width: 7px;
+  cursor: col-resize;
+}
+
+.drawer-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -2px;
+  width: 2px;
+  background: var(--color-primary);
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+  pointer-events: none;
+}
+
+.drawer-resizer:hover::after {
+  opacity: 1;
+  transition-delay: 120ms;
+}
+
+.drawer-resizer.resizing::after {
+  opacity: 1;
 }
 </style>

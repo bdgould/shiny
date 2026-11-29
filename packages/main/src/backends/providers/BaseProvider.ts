@@ -21,7 +21,8 @@ export abstract class BaseProvider {
   abstract execute(
     config: BackendConfig,
     query: string,
-    credentials?: BackendCredentials
+    credentials?: BackendCredentials,
+    signal?: AbortSignal
   ): Promise<QueryResult>
 
   /**

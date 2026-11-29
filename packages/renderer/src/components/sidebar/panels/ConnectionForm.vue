@@ -1,8 +1,10 @@
 <template>
   <div class="connection-form">
-    <div class="form-header">
+    <div class="form-header panel-header">
       <h2>{{ isEditing ? 'Edit Backend' : 'Add Backend' }}</h2>
-      <button class="btn-text" @click="$emit('cancel')">✕</button>
+      <button class="btn-text btn-icon" title="Cancel" aria-label="Cancel" @click="$emit('cancel')">
+        <AppIcon name="close" :size="14" />
+      </button>
     </div>
 
     <form @submit.prevent="handleSubmit">
@@ -123,11 +125,11 @@
               />
               <button
                 type="button"
-                class="btn-icon-sm"
+                class="btn-icon-sm btn-icon"
                 title="Remove header"
                 @click="removeHeader(index)"
               >
-                ✕
+                <AppIcon name="close" :size="13" />
               </button>
             </div>
             <button type="button" class="btn-secondary btn-sm" @click="addHeader">
@@ -157,11 +159,11 @@
             <button
               v-if="graphstudioAPI.hasGraphmarts.value"
               type="button"
-              class="btn-icon-sm"
+              class="btn-icon-sm btn-icon"
               title="Refresh graphmart list"
               @click="refreshGraphmarts"
             >
-              🔄
+              <AppIcon name="refresh" :size="13" />
             </button>
           </div>
 
@@ -191,12 +193,12 @@
             <button
               v-if="selectedGraphmart && selectedGraphmart.layers"
               type="button"
-              class="btn-icon-sm"
+              class="btn-icon-sm btn-icon"
               title="Refresh layers"
               :disabled="isLoadingGraphmartDetails"
               @click="refreshLayers"
             >
-              🔄
+              <AppIcon name="refresh" :size="13" />
             </button>
           </div>
 
@@ -284,11 +286,11 @@
             <button
               v-if="mobiAPI.hasRepositories.value"
               type="button"
-              class="btn-icon-sm"
+              class="btn-icon-sm btn-icon"
               title="Refresh repository list"
               @click="refreshRepositories"
             >
-              🔄
+              <AppIcon name="refresh" :size="13" />
             </button>
           </div>
 
@@ -327,11 +329,11 @@
             <button
               v-if="mobiAPI.hasCatalogs.value"
               type="button"
-              class="btn-icon-sm"
+              class="btn-icon-sm btn-icon"
               title="Refresh catalog list"
               @click="refreshCatalogs"
             >
-              🔄
+              <AppIcon name="refresh" :size="13" />
             </button>
           </div>
 
@@ -386,11 +388,11 @@
             <button
               v-if="mobiAPI.hasRecords.value"
               type="button"
-              class="btn-icon-sm"
+              class="btn-icon-sm btn-icon"
               title="Refresh record list"
               @click="refreshRecords"
             >
-              🔄
+              <AppIcon name="refresh" :size="13" />
             </button>
           </div>
 
@@ -426,11 +428,11 @@
             <button
               v-if="mobiAPI.hasBranches.value"
               type="button"
-              class="btn-icon-sm"
+              class="btn-icon-sm btn-icon"
               title="Refresh branch list"
               @click="refreshBranches"
             >
-              🔄
+              <AppIcon name="refresh" :size="13" />
             </button>
           </div>
 
@@ -474,11 +476,11 @@
             <button
               v-if="graphdbAPI.hasRepositories.value"
               type="button"
-              class="btn-icon-sm"
+              class="btn-icon-sm btn-icon"
               title="Refresh repository list"
               @click="refreshGraphDBRepositories"
             >
-              🔄
+              <AppIcon name="refresh" :size="13" />
             </button>
           </div>
 
@@ -515,6 +517,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import type { BackendConfig } from '@/types/backends'
 import type {
@@ -1457,207 +1460,82 @@ function handleSubmit() {
   height: 100%;
 }
 
-.form-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.form-header h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.btn-text {
-  background: none;
-  border: none;
-  color: var(--color-text-secondary);
-  font-size: 20px;
-  cursor: pointer;
-  padding: 4px 8px;
-  line-height: 1;
-}
-
-.btn-text:hover {
-  color: var(--color-text-primary);
-}
-
 form {
   flex: 1;
   overflow-y: auto;
-  padding: 16px;
-}
-
-.form-group {
-  margin-bottom: 16px;
-}
-
-label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-text-primary);
-}
-
-input[type='text'],
-input[type='url'],
-input[type='password'],
-textarea,
-select {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--color-bg-input);
-  color: var(--color-text-primary);
-  font-size: 13px;
-  font-family: inherit;
-  transition: border-color 0.15s ease;
-}
-
-input:focus,
-textarea:focus,
-select:focus {
-  outline: none;
-  border-color: var(--color-primary);
-}
-
-input.error,
-textarea.error {
-  border-color: var(--color-error);
-}
-
-.error-message {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--color-error);
+  padding: 16px 16px 0;
 }
 
 .custom-headers {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
 }
 
 .header-row {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
+  width: 100%;
 }
 
 .header-key {
   flex: 1;
-  min-width: 120px;
+  min-width: 0;
 }
 
 .header-value {
   flex: 2;
+  min-width: 0;
 }
 
-.btn-icon-sm {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  cursor: pointer;
-  color: var(--color-text-secondary);
+.btn-icon-sm.btn-icon:has(+ *),
+.header-row .btn-icon-sm {
   flex-shrink: 0;
 }
 
-.btn-icon-sm:hover {
-  background: var(--color-error);
-  border-color: var(--color-error);
-  color: white;
+.label-with-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
 }
 
-.btn-sm {
-  padding: 6px 12px;
-  font-size: 13px;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  font-weight: 500;
+.label-with-button label {
+  margin-bottom: 0;
 }
 
-.btn-secondary {
-  background: transparent;
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-}
-
-.btn-secondary:hover {
-  background: var(--color-bg-hover);
-}
-
+/* Actions stay in reach however long the form grows */
 .form-actions {
+  position: sticky;
+  bottom: 0;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding-top: 16px;
+  margin: 20px -16px 0;
+  padding: 12px 16px;
+  background: var(--color-bg-sidebar);
   border-top: 1px solid var(--color-border);
-  margin-top: 16px;
 }
 
-.btn-primary,
-.btn-secondary {
-  padding: 8px 16px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  transition: all 0.15s ease;
-}
-
-.btn-primary {
-  background: var(--color-primary);
-  color: white;
-  border: none;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-secondary {
-  background: transparent;
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-}
-
-.btn-secondary:hover {
-  background: var(--color-bg-hover);
-}
-
-/* GraphStudio-specific styles */
+/* GraphStudio, Mobi and GraphDB sections */
 .form-section-divider {
   height: 1px;
   background: var(--color-border);
-  margin: 24px 0;
+  margin: 20px 0;
 }
 
-.graphmart-selector {
+.graphmart-selector,
+.mobi-selector {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
   margin-bottom: 8px;
 }
 
-.graphmart-dropdown {
+.graphmart-dropdown,
+.mobi-dropdown {
   margin-top: 8px;
 }
 
@@ -1665,85 +1543,24 @@ textarea.error {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px;
+  padding: 10px 12px;
   background: var(--color-bg-main);
   border: 1px solid var(--color-border);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
 }
 
 .layer-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 8px;
-  padding-left: 20px;
+  margin-top: 4px;
+  padding-left: 23px;
 }
 
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--color-text-primary);
-  cursor: pointer;
-  user-select: none;
-}
-
-.checkbox-label input[type='checkbox'] {
-  width: auto;
-  cursor: pointer;
-}
-
-.checkbox-label:hover {
-  color: var(--color-primary);
-}
-
-.hint-text {
-  margin: 0;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  font-style: italic;
-}
-
-/* Mobi-specific styles */
 .query-mode-selection {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px 0;
-}
-
-.radio-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--color-text-primary);
-  cursor: pointer;
-  user-select: none;
-}
-
-.radio-label input[type='radio'] {
-  width: auto;
-  cursor: pointer;
-}
-
-.radio-label:hover {
-  color: var(--color-primary);
-}
-
-.mobi-selector {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
-.mobi-dropdown {
-  margin-top: 8px;
-}
-
-select.error {
-  border-color: var(--color-error);
+  padding: 4px 0;
 }
 </style>

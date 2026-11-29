@@ -81,6 +81,12 @@ describe('GraphStudioProvider', () => {
   })
 
   describe('execute', () => {
+    it('rejects without a result when the signal is already aborted', async () => {
+      await expect(
+        provider.execute(makeConfig(), 'SELECT * { ?s ?p ?o }', undefined, AbortSignal.abort())
+      ).rejects.toThrow(/cancel/i)
+    })
+
     it('sends a direct SPARQL request to the graphmart endpoint when no layers are selected', async () => {
       onGraphmart(() =>
         HttpResponse.json(selectResult, {

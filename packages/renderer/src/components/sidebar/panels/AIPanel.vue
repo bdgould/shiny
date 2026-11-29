@@ -8,10 +8,10 @@
 
     <!-- Not configured warning -->
     <div v-if="!aiChatStore.isConfigured" class="config-warning">
-      <div class="warning-icon">⚠</div>
+      <AppIcon name="alert" :size="15" class="warning-icon" />
       <div class="warning-text">
         AI is not configured. Please configure your API key in
-        <button class="link-button" @click="openAISettings">Settings</button>.
+        <button class="link-button btn-link" @click="openAISettings">Settings</button>.
       </div>
     </div>
 
@@ -22,13 +22,19 @@
     />
 
     <!-- Compaction notice -->
-    <div v-if="compactionNotice" class="compaction-notice">{{ compactionNotice }}</div>
+    <Transition name="reveal">
+      <div v-if="compactionNotice" class="compaction-notice">{{ compactionNotice }}</div>
+    </Transition>
 
     <!-- Error display -->
-    <div v-if="aiChatStore.error" class="error-banner">
-      <span class="error-text">{{ aiChatStore.error }}</span>
-      <button class="dismiss-button" @click="aiChatStore.setError(null)">Dismiss</button>
-    </div>
+    <Transition name="reveal">
+      <div v-if="aiChatStore.error" class="error-banner">
+        <span class="error-text">{{ aiChatStore.error }}</span>
+        <button class="dismiss-button btn-ghost btn-sm" @click="aiChatStore.setError(null)">
+          Dismiss
+        </button>
+      </div>
+    </Transition>
 
     <AICannedActions
       :disabled="
@@ -48,9 +54,11 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { computed } from 'vue'
 import { useAIChatStore } from '@/stores/aiChat'
 import { useTabsStore } from '@/stores/tabs'
+import { useConnectionStore } from '@/stores/connection'
 import { streamChatCompletion, continueWithToolResults } from '@/services/ai/aiChatService'
 import { executeTool } from '@/services/ai/toolExecutor'
 import { requiresApproval } from '@/services/ai/aiTools'
@@ -62,6 +70,7 @@ import AIChatInput from './ai/AIChatInput.vue'
 
 const aiChatStore = useAIChatStore()
 const tabsStore = useTabsStore()
+const connectionStore = useConnectionStore()
 
 const inputPlaceholder = computed(() => {
   if (!aiChatStore.isConfigured) {
@@ -232,8 +241,9 @@ async function executeToolCallOnly(messageId: string, toolCallId: string) {
 
   const { toolCall } = found
 
-  // Get the backend ID from the active tab - this is the source of truth
-  const backendId = tabsStore.activeTab?.backendId || null
+  // The active tab is the source of truth for the backend, query and results
+  const tab = tabsStore.activeTab
+  const backendId = tab?.backendId || null
 
   // Track execution timing
   const startedAt = Date.now()
@@ -246,7 +256,11 @@ async function executeToolCallOnly(messageId: string, toolCallId: string) {
 
   try {
     // Pass the backend ID explicitly to avoid Pinia store access issues in services
-    const result = await executeTool(toolCall, { backendId })
+    const result = await executeTool(toolCall, {
+      backendId,
+      tab,
+      backends: connectionStore.backends,
+    })
 
     const completedAt = Date.now()
     const latencyMs = completedAt - startedAt
@@ -300,68 +314,56 @@ async function continueConversation() {
 
 .config-warning {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
-  padding: 12px 16px;
-  background: rgba(245, 158, 11, 0.1);
-  border-bottom: 1px solid rgba(245, 158, 11, 0.3);
+  padding: 10px 14px;
+  background: var(--color-warning-alpha);
+  border-bottom: 1px solid var(--color-warning-border);
 }
 
 .warning-icon {
-  font-size: 16px;
+  margin-top: 1px;
+  color: var(--color-warning);
 }
 
 .warning-text {
-  font-size: 13px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
   color: var(--color-text-primary);
 }
 
 .link-button {
-  background: none;
-  border: none;
-  color: var(--color-accent, #3b82f6);
-  font-size: inherit;
-  cursor: pointer;
   padding: 0;
-  text-decoration: underline;
-}
-
-.link-button:hover {
-  color: #2563eb;
 }
 
 .compaction-notice {
-  padding: 6px 16px;
-  font-size: 12px;
+  padding: 6px 14px;
+  font-size: var(--text-xs);
   color: var(--color-text-secondary);
   border-top: 1px solid var(--color-border);
 }
 
 .error-banner {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: 8px 16px;
-  background: rgba(239, 68, 68, 0.1);
-  border-top: 1px solid rgba(239, 68, 68, 0.3);
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  background: var(--color-error-alpha);
+  border-top: 1px solid var(--color-error-border);
 }
 
 .error-text {
-  font-size: 13px;
-  color: var(--color-error, #ef4444);
+  padding-top: 5px;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--color-error);
+  word-break: break-word;
+  user-select: text;
 }
 
 .dismiss-button {
-  background: none;
-  border: none;
-  color: var(--color-error, #ef4444);
-  font-size: 12px;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 4px;
-}
-
-.dismiss-button:hover {
-  background: rgba(239, 68, 68, 0.1);
+  flex-shrink: 0;
+  color: var(--color-error);
 }
 </style>

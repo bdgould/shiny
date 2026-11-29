@@ -1,7 +1,8 @@
 <template>
   <header class="top-bar">
     <div class="logo">
-      <h1><img src="@/assets/images/shiny.png" alt="Shiny Logo" height="32" /> Shiny</h1>
+      <img src="@/assets/images/shiny.png" alt="" width="24" height="24" />
+      <h1>Shiny</h1>
       <span class="subtitle">SPARQL Client</span>
     </div>
     <div class="actions">
@@ -17,38 +18,44 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 1.5rem;
+  height: var(--top-bar-height);
+  padding: 0 14px;
   background: var(--color-bg-header);
   border-bottom: 1px solid var(--color-border);
-  height: 60px;
+  flex-shrink: 0;
 }
 
 .logo {
   display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+}
+
+.logo img {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
 }
 
 .logo h1 {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: 650;
+  letter-spacing: -0.01em;
   color: var(--color-text-primary);
 }
 
-.logo img {
-  vertical-align: middle;
-  width: 75px;
-  height: auto;
-}
-
 .subtitle {
-  font-size: 0.875rem;
+  padding-left: 8px;
+  border-left: 1px solid var(--color-border-strong);
+  font-size: var(--text-sm);
   color: var(--color-text-secondary);
 }
 
 .actions {
   display: flex;
-  gap: 0.5rem;
+  gap: 4px;
 }
 </style>

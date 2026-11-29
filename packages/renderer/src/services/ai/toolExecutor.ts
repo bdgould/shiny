@@ -12,6 +12,10 @@ import type {
 import { useOntologyCacheStore } from '../../stores/ontologyCache'
 import { getQueryContextSettings } from '../preferences/appSettings'
 import { rdfProcessor } from '../rdf/rdfProcessor'
+import type { Tab } from '../../stores/tabs'
+import { getCurrentQuery, getQueryResults } from './queryTabTools'
+import type { BackendConfig } from '../../types/backends'
+import { getAppSettings } from './appSettingsTools'
 
 /**
  * Maximum characters of Turtle returned to the AI for CONSTRUCT/DESCRIBE results
@@ -32,6 +36,10 @@ export interface ToolExecutionResult {
  */
 export interface ToolExecutionContext {
   backendId: string | null
+  /** The active tab, for the tools that read the editor and its results */
+  tab?: Tab | null
+  /** Configured backends, for the settings tool */
+  backends?: BackendConfig[]
 }
 
 /**
@@ -61,6 +69,12 @@ export async function executeTool(
       return executeRefreshOntologyCache(backendId)
     case 'getQueryContext':
       return executeGetQueryContext()
+    case 'getCurrentQuery':
+      return getCurrentQuery(context.tab)
+    case 'getQueryResults':
+      return getQueryResults(context.tab, args)
+    case 'getAppSettings':
+      return getAppSettings(args, { backends: context.backends, activeBackendId: backendId })
     default:
       return {
         success: false,

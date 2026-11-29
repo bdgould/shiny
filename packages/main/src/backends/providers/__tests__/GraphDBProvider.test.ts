@@ -81,6 +81,12 @@ describe('GraphDBProvider', () => {
   })
 
   describe('execute - request shape', () => {
+    it('rejects without a result when the signal is already aborted', async () => {
+      await expect(
+        provider.execute(makeConfig(), 'SELECT * { ?s ?p ?o }', undefined, AbortSignal.abort())
+      ).rejects.toThrow(/cancel/i)
+    })
+
     it('POSTs to the repository endpoint with SPARQL headers', async () => {
       onRepo(() =>
         HttpResponse.json(selectResult, {

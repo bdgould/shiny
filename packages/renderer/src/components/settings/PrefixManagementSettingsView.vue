@@ -3,9 +3,8 @@
     <div class="settings-header">
       <h2>Prefix Management</h2>
       <p class="settings-description">
-        Manage system-wide SPARQL prefixes that can be used in your queries. These prefixes must
-        still be explicitly added to your queries to work - autocomplete functionality will be added
-        in a future update.
+        Manage the SPARQL prefixes you use across queries. The editor offers them in autocomplete
+        and adds the PREFIX declaration to a query when you accept a term that needs one.
       </p>
     </div>
 
@@ -17,7 +16,7 @@
           <div class="prefix-table-header">
             <div class="prefix-col">Prefix</div>
             <div class="namespace-col">Namespace URI</div>
-            <div class="actions-col">Actions</div>
+            <div class="actions-col"></div>
           </div>
 
           <div v-if="settings.prefixes.length === 0" class="empty-state">
@@ -33,11 +32,12 @@
             </div>
             <div class="actions-col">
               <button
-                class="btn-icon btn-delete"
+                class="btn-icon btn-danger btn-delete"
                 title="Remove prefix"
+                aria-label="Remove prefix"
                 @click="removePrefix(index)"
               >
-                ×
+                <AppIcon name="trash" :size="14" />
               </button>
             </div>
           </div>
@@ -67,7 +67,10 @@
             </div>
             <div class="form-group add-button-group">
               <label>&nbsp;</label>
-              <button class="btn-add" @click="addPrefix">Add Prefix</button>
+              <button class="btn-add btn-secondary" @click="addPrefix">
+                <AppIcon name="plus" :size="12" />
+                Add Prefix
+              </button>
             </div>
           </div>
           <span v-if="addError" class="error-text">{{ addError }}</span>
@@ -91,7 +94,7 @@
               prefixes with the same name will be replaced.
             </p>
             <div class="import-controls">
-              <button class="btn-secondary" style="margin-bottom: 8px" @click="loadPrefixFile">
+              <button class="btn-secondary import-load" @click="loadPrefixFile">
                 Load from File
               </button>
             </div>
@@ -101,12 +104,10 @@
               placeholder="@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .&#10;@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> ."
               rows="6"
             ></textarea>
-            <button class="btn-secondary" style="margin-top: 8px" @click="importPrefixes">
+            <button class="btn-secondary import-apply" @click="importPrefixes">
               Import from Turtle
             </button>
-            <span v-if="importError" class="error-text" style="margin-top: 8px">{{
-              importError
-            }}</span>
+            <span v-if="importError" class="error-text">{{ importError }}</span>
           </div>
         </div>
       </div>
@@ -124,6 +125,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { ref, onMounted } from 'vue'
 import {
   getPrefixSettings,
@@ -333,78 +335,28 @@ function resetToDefaults() {
 </script>
 
 <style scoped>
-.settings-view {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--color-bg-main);
-}
-
-.settings-header {
-  padding: 24px;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-bg-header);
-  flex-shrink: 0;
-}
-
-.settings-header h2 {
-  margin: 0 0 8px 0;
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.settings-description {
-  margin: 0;
-  font-size: 14px;
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-}
-
-.settings-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 24px;
-  background: var(--color-bg-main);
-}
-
-.settings-section {
-  margin-bottom: 32px;
-}
-
-.settings-section h3 {
-  margin: 0 0 16px 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-/* Prefix Table */
 .prefix-table {
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  overflow: hidden;
   margin-bottom: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .prefix-table-header {
   display: flex;
-  background: var(--color-bg-header);
-  font-weight: 600;
-  font-size: 13px;
-  color: var(--color-text-secondary);
-  padding: 10px 12px;
+  padding: 6px 6px 6px 12px;
+  background: var(--color-bg-subtle);
   border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
 }
 
 .prefix-row {
   display: flex;
-  padding: 10px 12px;
+  padding: 3px 6px 3px 12px;
   border-bottom: 1px solid var(--color-border);
-  transition: background-color 0.15s ease;
+  transition: background-color var(--dur-fast) ease;
 }
 
 .prefix-row:last-child {
@@ -412,7 +364,7 @@ function resetToDefaults() {
 }
 
 .prefix-row:hover {
-  background: var(--color-bg-hover, rgba(0, 0, 0, 0.02));
+  background: var(--color-bg-subtle);
 }
 
 .prefix-col {
@@ -435,48 +387,56 @@ function resetToDefaults() {
 }
 
 .actions-col {
-  flex: 0 0 60px;
+  flex: 0 0 32px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
 }
 
+/* Remove appears with the row it acts on */
+.btn-delete {
+  opacity: 0;
+}
+
+.prefix-row:hover .btn-delete,
+.btn-delete:focus-visible {
+  opacity: 1;
+}
+
 .empty-state {
-  padding: 40px 20px;
+  padding: 28px 20px;
   text-align: center;
   color: var(--color-text-secondary);
-  font-size: 14px;
 }
 
 code {
-  font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
   color: var(--color-text-primary);
-  background: var(--color-bg-code, rgba(0, 0, 0, 0.05));
-  padding: 2px 6px;
-  border-radius: 3px;
+  user-select: text;
 }
 
-/* Add Prefix Form */
-.add-prefix-form {
-  margin-top: 16px;
-  padding: 16px;
-  background: var(--color-bg-header);
-  border-radius: 4px;
+.prefix-col code {
+  color: var(--color-primary-text);
+}
+
+.prefix-col code::after {
+  content: ':';
+  color: var(--color-text-tertiary);
 }
 
 .form-row {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   align-items: flex-end;
 }
 
-.form-group {
+.form-row .form-group {
   margin-bottom: 0;
 }
 
 .prefix-input {
-  flex: 0 0 200px;
+  flex: 0 0 180px;
 }
 
 .namespace-input {
@@ -488,147 +448,34 @@ code {
   flex: 0 0 auto;
 }
 
-.form-group label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-text-primary);
-}
-
-.form-group input,
-.form-group textarea {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--color-bg-input);
-  color: var(--color-text-primary);
-  font-size: 14px;
-  font-family: inherit;
-  transition: border-color 0.15s ease;
-}
-
-.form-group textarea {
-  font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
-  resize: vertical;
-}
-
-.form-group input:focus,
-.form-group textarea:focus {
-  outline: none;
-  border-color: var(--color-primary);
-}
-
-.help-text {
-  display: block;
-  margin-top: 4px;
-  margin-bottom: 8px;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  line-height: 1.4;
-}
-
 .error-text {
   display: block;
-  margin-top: 4px;
-  font-size: 12px;
+  margin-top: 6px;
+  font-size: var(--text-sm);
   color: var(--color-error);
   line-height: 1.4;
 }
 
-/* Import/Export Group */
 .import-export-group {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 8px;
 }
 
-/* Buttons */
-.btn-primary,
-.btn-secondary,
-.btn-add {
-  padding: 10px 20px;
-  border: none;
-  border-radius: 4px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
+.import-export-group .help-text {
+  margin: 0 0 8px;
 }
 
-.btn-primary {
-  background: var(--color-primary);
-  color: white;
+.import-load {
+  margin-bottom: 8px;
 }
 
-.btn-primary:hover {
-  background: var(--color-primary-hover);
+.import-apply {
+  margin-top: 8px;
 }
 
-.btn-secondary,
-.btn-add {
-  background: transparent;
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-}
-
-.btn-secondary:hover,
-.btn-add:hover {
-  background: var(--color-bg-hover, rgba(0, 0, 0, 0.05));
-}
-
-.btn-icon {
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px 8px;
-  font-size: 20px;
-  line-height: 1;
-  color: var(--color-text-secondary);
-  border-radius: 3px;
-  transition: all 0.15s ease;
-}
-
-.btn-icon:hover {
-  background: var(--color-bg-hover, rgba(0, 0, 0, 0.05));
-}
-
-.btn-delete:hover {
-  color: var(--color-error);
-  background: rgba(239, 68, 68, 0.1);
-}
-
-.settings-actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 32px;
-  padding-top: 24px;
-  border-top: 1px solid var(--color-border);
-}
-
-.save-message {
-  margin-top: 16px;
-  padding: 12px;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.save-message.success {
-  background: rgba(34, 197, 94, 0.1);
-  color: rgb(34, 197, 94);
-  border: 1px solid rgba(34, 197, 94, 0.3);
-}
-
-.save-message.error {
-  background: rgba(239, 68, 68, 0.1);
-  color: rgb(239, 68, 68);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-}
-
-@media (prefers-color-scheme: dark) {
-  code {
-    background: rgba(255, 255, 255, 0.1);
-  }
+.form-group textarea {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
 }
 </style>

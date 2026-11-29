@@ -5,10 +5,16 @@
         v-for="toast in toasts"
         :key="toast.id"
         :class="['toast', `toast-${toast.type}`]"
+        :role="toast.type === 'error' ? 'alert' : 'status'"
         @click="removeToast(toast.id)"
       >
         <div class="toast-content">
-          <span class="toast-icon">{{ getIcon(toast.type) }}</span>
+          <AppIcon
+            :name="getIcon(toast.type)"
+            :size="16"
+            class="toast-icon"
+            :data-icon="getIcon(toast.type)"
+          />
           <span class="toast-message">{{ toast.message }}</span>
           <button
             v-if="toast.action"
@@ -26,6 +32,8 @@
 
 <script setup lang="ts">
 import { useToast, type Toast, type ToastType } from '@/composables/useToast'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import type { IconName } from '@/components/ui/icons'
 
 const { toasts, remove } = useToast()
 
@@ -38,17 +46,17 @@ function runAction(toast: Toast): void {
   remove(toast.id)
 }
 
-function getIcon(type: ToastType): string {
+function getIcon(type: ToastType): IconName {
   switch (type) {
     case 'success':
-      return '✓'
+      return 'check-circle'
     case 'warning':
-      return '⚠'
+      return 'alert'
     case 'error':
-      return '✕'
+      return 'x-circle'
     case 'info':
     default:
-      return 'ℹ'
+      return 'info'
   }
 }
 </script>
@@ -56,97 +64,104 @@ function getIcon(type: ToastType): string {
 <style scoped>
 .toast-container {
   position: fixed;
-  top: 20px;
-  right: 20px;
+  right: 16px;
+  bottom: 44px;
   z-index: 10000;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-direction: column-reverse;
+  gap: 8px;
   pointer-events: none;
 }
 
 .toast {
-  min-width: 300px;
-  max-width: 500px;
-  padding: 12px 16px;
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  min-width: 260px;
+  max-width: 440px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-elevated);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text-primary);
   pointer-events: auto;
   cursor: pointer;
-  backdrop-filter: blur(10px);
 }
 
 .toast-content {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
 }
 
 .toast-icon {
-  font-size: 18px;
-  font-weight: bold;
-  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.toast-info .toast-icon {
+  color: var(--color-primary-text);
+}
+
+.toast-success .toast-icon {
+  color: var(--color-success);
+}
+
+.toast-warning .toast-icon {
+  color: var(--color-warning);
+}
+
+.toast-error .toast-icon {
+  color: var(--color-error);
 }
 
 .toast-message {
   flex: 1;
-  font-size: 14px;
+  font-size: var(--text-base);
   line-height: 1.4;
+  user-select: text;
 }
 
 .toast-action {
   flex-shrink: 0;
-  padding: 4px 10px;
-  background: rgba(255, 255, 255, 0.2);
-  color: inherit;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 4px;
-  font-size: 13px;
+  margin: -2px -2px -2px 0;
+  padding: 3px 8px;
+  background: transparent;
+  color: var(--color-primary-text);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
   font-weight: 500;
-  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
 }
 
 .toast-action:hover {
-  background: rgba(255, 255, 255, 0.35);
+  background: var(--color-bg-hover);
 }
 
-.toast-info {
-  background-color: rgba(59, 130, 246, 0.9);
-  color: white;
+/* Toasts rise from the corner and the stack closes up when one leaves */
+.toast-enter-active {
+  transition:
+    opacity var(--dur-base) ease,
+    transform var(--dur-slow) var(--ease-out);
 }
 
-.toast-success {
-  background-color: rgba(34, 197, 94, 0.9);
-  color: white;
-}
-
-.toast-warning {
-  background-color: rgba(251, 146, 60, 0.9);
-  color: white;
-}
-
-.toast-error {
-  background-color: rgba(239, 68, 68, 0.9);
-  color: white;
-}
-
-/* Transition animations */
-.toast-enter-active,
 .toast-leave-active {
-  transition: all 0.3s ease;
+  position: absolute;
+  right: 0;
+  transition:
+    opacity var(--dur-fast) ease,
+    transform var(--dur-base) ease-in;
 }
 
 .toast-enter-from {
   opacity: 0;
-  transform: translateX(100%);
+  transform: translateY(var(--shift-md)) scale(var(--scale-enter));
 }
 
 .toast-leave-to {
   opacity: 0;
-  transform: translateX(100%);
+  transform: translateX(var(--shift-md));
 }
 
 .toast-move {
-  transition: transform 0.3s ease;
+  transition: transform var(--dur-slow) var(--ease-out);
 }
 </style>

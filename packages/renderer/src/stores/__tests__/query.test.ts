@@ -158,10 +158,11 @@ describe('useQueryStore', () => {
       resolve(response)
       await p
 
-      expect(execute).toHaveBeenCalledWith('SELECT * WHERE { ?s ?p ?o }', 'b1')
+      expect(execute).toHaveBeenCalledWith('SELECT * WHERE { ?s ?p ?o }', 'b1', expect.any(String))
       expect(store.isExecuting).toBe(false)
       expect(store.results).toEqual(response)
       expect(store.queryType).toBe('SELECT')
+      expect(useTabsStore().activeTab?.executedQuery).toBe('SELECT * WHERE { ?s ?p ?o }')
       expect(store.error).toBeNull()
       expect(history.entries).toHaveLength(1)
       expect(history.entries[0]).toMatchObject({
@@ -200,7 +201,7 @@ describe('useQueryStore', () => {
       const { store, history, tabs, tabId } = setup()
       tabs.setTabBackend(tabId, 'ghost')
       await store.executeQuery()
-      expect(execute).toHaveBeenCalledWith(expect.any(String), 'ghost')
+      expect(execute).toHaveBeenCalledWith(expect.any(String), 'ghost', expect.any(String))
       expect(history.entries[0].backendName).toBe('Unknown')
     })
   })
@@ -253,6 +254,87 @@ describe('useQueryStore', () => {
       expect(setViewPreference).toHaveBeenCalledWith('select', 'table')
       expect(setViewPreference).toHaveBeenCalledWith('construct', 'jsonld')
       expect(setViewPreference).toHaveBeenCalledWith('ask', 'json')
+    })
+  })
+
+  describe('cancelQuery', () => {
+    let cancel: ReturnType<typeof vi.fn>
+
+    beforeEach(() => {
+      cancel = vi.fn().mockResolvedValue(true)
+      ;(window as any).electronAPI = { query: { execute, cancel } }
+    })
+
+    function pending() {
+      const resolvers: Array<{ resolve: (v: unknown) => void; reject: (e: unknown) => void }> = []
+      execute.mockImplementation(
+        () => new Promise((resolve, reject) => resolvers.push({ resolve, reject }))
+      )
+      return resolvers
+    }
+
+    it('returns false when nothing is running', () => {
+      const { store } = setup()
+      expect(store.cancelQuery()).toBe(false)
+      expect(store.cancelQuery(null)).toBe(false)
+      expect(cancel).not.toHaveBeenCalled()
+    })
+
+    it('stops waiting, aborts the request and drops the late response', async () => {
+      const calls = pending()
+      const { store, history } = setup()
+      const run = store.executeQuery()
+      expect(store.isExecuting).toBe(true)
+
+      expect(store.cancelQuery()).toBe(true)
+      expect(store.isExecuting).toBe(false)
+      expect(cancel).toHaveBeenCalledWith(execute.mock.calls[0][2])
+
+      calls[0].resolve({ queryType: 'SELECT', data: { results: { bindings: [] } } })
+      await run
+      expect(store.results).toBeNull()
+      expect(history.entries).toHaveLength(0)
+    })
+
+    it('ignores the error a cancelled request rejects with', async () => {
+      const calls = pending()
+      const { store, history } = setup()
+      const run = store.executeQuery()
+      store.cancelQuery()
+      calls[0].reject(new Error('canceled'))
+      await run
+      expect(store.error).toBeNull()
+      expect(history.entries).toHaveLength(0)
+    })
+
+    it('swallows a failed cancel call', async () => {
+      pending()
+      cancel.mockRejectedValue(new Error('ipc down'))
+      const { store } = setup()
+      void store.executeQuery()
+      expect(store.cancelQuery()).toBe(true)
+      await Promise.resolve()
+    })
+
+    it('a re-run supersedes and aborts the previous request', async () => {
+      const calls = pending()
+      const { store } = setup()
+      const first = store.executeQuery()
+      const second = store.executeQuery()
+      expect(cancel).toHaveBeenCalledWith(execute.mock.calls[0][2])
+      expect(execute.mock.calls[1][2]).not.toBe(execute.mock.calls[0][2])
+
+      calls[0].resolve({ queryType: 'SELECT', data: { results: { bindings: [{}] } } })
+      await first
+      // The first response is stale; the tab still waits on the second
+      expect(store.results).toBeNull()
+      expect(store.isExecuting).toBe(true)
+
+      const latest = { queryType: 'SELECT', data: { results: { bindings: [{}, {}] } } }
+      calls[1].resolve(latest)
+      await second
+      expect(store.results).toEqual(latest)
+      expect(store.isExecuting).toBe(false)
     })
   })
 

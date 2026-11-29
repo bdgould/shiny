@@ -8,11 +8,9 @@
           :aria-label="expanded ? 'Collapse' : 'Expand'"
           :aria-expanded="expanded"
         >
-          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-            <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" />
-          </svg>
+          <AppIcon name="chevron-right" :size="12" />
         </button>
-        <span class="tool-icon">{{ toolIcon }}</span>
+        <AppIcon :name="toolIcon" :size="13" class="tool-icon" :data-icon="toolIcon" />
         <span class="tool-name">{{ toolDisplayName }}</span>
         <span class="status-badge" :class="[`badge-${toolCall.status}`]">
           {{ statusLabel }}
@@ -23,50 +21,56 @@
       </div>
     </div>
 
-    <div v-if="expanded" class="tool-body">
-      <!-- Target backend display for backend-related tools -->
-      <div v-if="targetBackend && usesBackend" class="target-backend">
-        <span class="backend-label">Target:</span>
-        <span class="backend-name">{{ targetBackend.name }}</span>
-        <span class="backend-type">({{ targetBackend.type }})</span>
-        <span class="backend-id">ID: {{ targetBackendId }}</span>
-      </div>
-      <div v-else-if="usesBackend && !targetBackend" class="target-backend warning">
-        <span class="backend-label">Warning:</span>
-        <span class="backend-name">No backend selected for current tab</span>
-        <span class="backend-id">Tab backendId: {{ targetBackendId || 'null' }}</span>
-      </div>
+    <Transition name="reveal">
+      <div v-if="expanded" class="tool-body">
+        <!-- Target backend display for backend-related tools -->
+        <div v-if="targetBackend && usesBackend" class="target-backend">
+          <span class="backend-label">Target:</span>
+          <span class="backend-name">{{ targetBackend.name }}</span>
+          <span class="backend-type">({{ targetBackend.type }})</span>
+          <span class="backend-id">ID: {{ targetBackendId }}</span>
+        </div>
+        <div v-else-if="usesBackend && !targetBackend" class="target-backend warning">
+          <span class="backend-label">Warning:</span>
+          <span class="backend-name">No backend selected for current tab</span>
+          <span class="backend-id">Tab backendId: {{ targetBackendId || 'null' }}</span>
+        </div>
 
-      <div class="tool-section">
-        <div class="section-label">Input</div>
-        <pre class="json-display">{{ formattedArguments }}</pre>
-      </div>
+        <div class="tool-section">
+          <div class="section-label">Input</div>
+          <pre class="json-display">{{ formattedArguments }}</pre>
+        </div>
 
-      <div v-if="toolCall.result !== undefined" class="tool-section">
-        <div class="section-label">Output</div>
-        <pre class="json-display">{{ formattedResult }}</pre>
-      </div>
+        <div v-if="toolCall.result !== undefined" class="tool-section">
+          <div class="section-label">Output</div>
+          <pre class="json-display">{{ formattedResult }}</pre>
+        </div>
 
-      <div v-if="toolCall.error" class="tool-section">
-        <div class="section-label error-label">Error</div>
-        <pre class="json-display error-display">{{ toolCall.error }}</pre>
-      </div>
+        <div v-if="toolCall.error" class="tool-section">
+          <div class="section-label error-label">Error</div>
+          <pre class="json-display error-display">{{ toolCall.error }}</pre>
+        </div>
 
-      <div v-if="toolCall.status === 'pending'" class="tool-actions">
-        <button
-          class="action-btn approve-btn"
-          :disabled="usesBackend && !targetBackend"
-          @click="$emit('approve')"
-        >
-          Approve
-        </button>
-        <button class="action-btn reject-btn" @click="$emit('reject')">Reject</button>
+        <div v-if="toolCall.status === 'pending'" class="tool-actions">
+          <button
+            class="action-btn approve-btn btn-primary btn-sm"
+            :disabled="usesBackend && !targetBackend"
+            @click="$emit('approve')"
+          >
+            Approve
+          </button>
+          <button class="action-btn reject-btn btn-secondary btn-sm" @click="$emit('reject')">
+            Reject
+          </button>
+        </div>
       </div>
-    </div>
+    </Transition>
   </div>
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/ui/AppIcon.vue'
+import type { IconName } from '@/components/ui/icons'
 import { ref, computed, watch } from 'vue'
 import type { ToolCall } from '@/types/aiChat'
 import { useTabsStore } from '@/stores/tabs'
@@ -126,21 +130,27 @@ const toolDisplayName = computed(() => {
     runSparqlQuery: 'Run SPARQL Query',
     refreshOntologyCache: 'Refresh Ontology Cache',
     getQueryContext: 'Get Query Context',
+    getCurrentQuery: 'Read Current Query',
+    getQueryResults: 'Read Query Results',
+    getAppSettings: 'Read App Settings',
   }
   return names[props.toolCall.name] || props.toolCall.name
 })
 
 const toolIcon = computed(() => {
-  const icons: Record<string, string> = {
-    searchOntology: '🔍',
-    listOntologyElements: '📋',
-    getClassDetails: '📦',
-    getPropertyDetails: '🔗',
-    runSparqlQuery: '⚡',
-    refreshOntologyCache: '🔄',
-    getQueryContext: '📖',
+  const icons: Record<string, IconName> = {
+    searchOntology: 'search',
+    listOntologyElements: 'list',
+    getClassDetails: 'box',
+    getPropertyDetails: 'link',
+    runSparqlQuery: 'zap',
+    refreshOntologyCache: 'refresh',
+    getQueryContext: 'book',
+    getCurrentQuery: 'file',
+    getQueryResults: 'eye',
+    getAppSettings: 'sliders',
   }
-  return icons[props.toolCall.name] || '⚙'
+  return icons[props.toolCall.name] || 'wrench'
 })
 
 const statusLabel = computed(() => {
@@ -179,106 +189,117 @@ function toggleExpanded() {
 
 <style scoped>
 .tool-call-card {
+  margin: 6px 0;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
-  margin: 8px 0;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-main);
   overflow: hidden;
-  background: var(--color-background-secondary);
+  transition: border-color var(--dur-base) ease;
 }
 
+/* Only a card that needs a decision, or failed, takes a coloured edge */
 .tool-call-card.status-pending {
-  border-color: var(--color-warning, #f59e0b);
+  border-color: var(--color-warning-border);
 }
 
 .tool-call-card.status-error {
-  border-color: var(--color-error, #ef4444);
-}
-
-.tool-call-card.status-completed {
-  border-color: var(--color-success, #22c55e);
+  border-color: var(--color-error-border);
 }
 
 .tool-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: 5px 8px 5px 5px;
   cursor: pointer;
-  background: var(--color-background-tertiary);
+  transition: background-color var(--dur-fast) ease;
 }
 
 .tool-header:hover {
-  background: var(--color-bg-hover);
+  background: var(--color-bg-subtle);
 }
 
 .tool-info {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
 }
 
 .tool-icon {
-  font-size: 14px;
+  color: var(--color-text-secondary);
 }
 
 .tool-name {
+  font-size: var(--text-sm);
   font-weight: 500;
-  font-size: 13px;
   color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .status-badge {
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: 4px;
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
   font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-base) ease,
+    color var(--dur-base) ease;
 }
 
 .badge-pending {
-  background: rgba(245, 158, 11, 0.2);
-  color: var(--color-warning, #f59e0b);
+  background: var(--color-warning-alpha);
+  color: var(--color-warning);
 }
 
 .badge-approved,
 .badge-executing {
-  background: rgba(59, 130, 246, 0.2);
-  color: var(--color-accent, #3b82f6);
+  background: var(--color-primary-alpha);
+  color: var(--color-primary-text);
+}
+
+.badge-executing {
+  animation: pulse-dot 1.4s ease-in-out infinite;
 }
 
 .badge-completed {
-  background: rgba(34, 197, 94, 0.2);
-  color: var(--color-success, #22c55e);
+  background: var(--color-success-alpha);
+  color: var(--color-success);
 }
 
 .badge-rejected,
 .badge-error {
-  background: rgba(239, 68, 68, 0.2);
-  color: var(--color-error, #ef4444);
+  background: var(--color-error-alpha);
+  color: var(--color-error);
 }
 
 .latency-badge {
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-weight: 500;
-  background: var(--color-background);
-  color: var(--color-text-secondary);
-  font-family: var(--font-mono, monospace);
+  flex-shrink: 0;
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
 }
 
 .expand-toggle {
-  background: none;
-  border: none;
-  padding: 0;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  width: 20px;
-  height: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
-  transition: transform 0.15s ease;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-tertiary);
+  transition: transform var(--dur-base) var(--ease-out);
 }
 
 .expand-toggle.expanded {
@@ -291,35 +312,29 @@ function toggleExpanded() {
   }
 }
 
-.expand-toggle:hover {
-  background: var(--color-bg-hover);
-}
-
 .tool-body {
-  padding: 12px;
+  padding: 10px;
   border-top: 1px solid var(--color-border);
 }
 
 .target-backend {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  margin-bottom: 12px;
-  background: rgba(59, 130, 246, 0.1);
-  border: 1px solid rgba(59, 130, 246, 0.3);
-  border-radius: 4px;
-  font-size: 12px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  margin-bottom: 10px;
+  padding: 6px 8px;
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
 }
 
 .target-backend.warning {
-  background: rgba(245, 158, 11, 0.1);
-  border-color: rgba(245, 158, 11, 0.3);
+  background: var(--color-warning-alpha);
 }
 
 .backend-label {
   color: var(--color-text-secondary);
-  font-weight: 500;
 }
 
 .backend-name {
@@ -332,18 +347,18 @@ function toggleExpanded() {
 }
 
 .backend-id {
-  color: var(--color-text-secondary);
-  font-size: 10px;
-  font-family: var(--font-mono, monospace);
   margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--color-text-tertiary);
 }
 
 .target-backend.warning .backend-name {
-  color: var(--color-warning, #f59e0b);
+  color: var(--color-warning);
 }
 
 .tool-section {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .tool-section:last-child {
@@ -351,76 +366,42 @@ function toggleExpanded() {
 }
 
 .section-label {
-  font-size: 11px;
+  margin-bottom: 4px;
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--color-text-secondary);
-  text-transform: uppercase;
-  margin-bottom: 4px;
 }
 
 .error-label {
-  color: var(--color-error, #ef4444);
+  color: var(--color-error);
 }
 
 .json-display {
-  font-family: var(--font-mono, monospace);
-  font-size: 12px;
-  background: var(--color-background);
+  max-height: 200px;
+  margin: 0;
   padding: 8px;
-  border-radius: 4px;
-  overflow-x: auto;
+  background: var(--color-bg-subtle);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--color-text-primary);
   white-space: pre-wrap;
   word-break: break-all;
-  margin: 0;
-  max-height: 200px;
-  overflow-y: auto;
-  color: var(--color-text-primary);
+  overflow: auto;
 }
 
 .error-display {
-  color: var(--color-error, #ef4444);
+  color: var(--color-error);
 }
 
 .tool-actions {
   display: flex;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-border);
+  gap: 6px;
+  margin-top: 10px;
 }
 
 .action-btn {
   flex: 1;
-  padding: 8px 16px;
-  border-radius: 4px;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  border: none;
-  transition: background-color 0.15s;
-}
-
-.approve-btn {
-  background: var(--color-success, #22c55e);
-  color: white;
-}
-
-.approve-btn:hover:not(:disabled) {
-  background: #16a34a;
-}
-
-.approve-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.reject-btn {
-  background: var(--color-background-tertiary);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-}
-
-.reject-btn:hover {
-  background: var(--color-bg-hover);
 }
 </style>

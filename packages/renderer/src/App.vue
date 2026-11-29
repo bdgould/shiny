@@ -23,7 +23,7 @@
     <Transition name="fade">
       <div v-if="isDragging" class="drag-overlay">
         <div class="drag-overlay-content">
-          <div class="drag-overlay-icon">📄</div>
+          <AppIcon name="file" :size="32" class="drag-overlay-icon" />
           <div class="drag-overlay-text">Drop a SPARQL query here to open in Shiny</div>
         </div>
       </div>
@@ -32,8 +32,10 @@
     <!-- Loading Overlay -->
     <Transition name="fade">
       <div v-if="isLoading" class="loading-overlay">
-        <div class="loading-spinner"></div>
-        <div class="loading-text">Loading file...</div>
+        <div class="loading-card">
+          <span class="spinner"></span>
+          <span class="loading-text">Loading file...</span>
+        </div>
       </div>
     </Transition>
 
@@ -49,11 +51,13 @@ import IconSidebar from './components/sidebar/IconSidebar.vue'
 import MainPane from './components/layout/MainPane.vue'
 import FormatSelectorDialog from './components/dialogs/FormatSelectorDialog.vue'
 import ToastContainer from './components/ui/ToastContainer.vue'
+import AppIcon from './components/ui/AppIcon.vue'
 import { useConnectionStore } from './stores/connection'
 import { useTabsStore } from './stores/tabs'
 import { useFileDragDrop } from './composables/useFileDragDrop'
 import { useResultsExport } from './composables/useResultsExport'
 import { useToast } from './composables/useToast'
+import { useAppShortcuts } from './composables/useAppShortcuts'
 import type { QueryFileData } from './types/electron'
 
 const connectionStore = useConnectionStore()
@@ -61,6 +65,9 @@ const tabsStore = useTabsStore()
 const { warning, error } = useToast()
 const { requestSave, selectFormat, closePicker, pickerFormats, isPickerOpen, pickerTitle } =
   useResultsExport()
+
+// Keyboard shortcuts and the native menu commands they share
+useAppShortcuts()
 
 // Drag and drop functionality
 const { isDragging, isLoading, handleDragEnter, handleDragLeave, handleDragOver, handleDrop } =
@@ -188,22 +195,20 @@ onUnmounted(() => {
 .app-content {
   display: flex;
   flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 
-/* Drag Overlay Styles */
+/* File drop target: the whole window becomes the drop zone */
 .drag-overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   z-index: 9999;
-  background-color: rgba(59, 130, 246, 0.15);
-  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 12px;
+  background: var(--color-bg-scrim);
   pointer-events: none;
 }
 
@@ -211,71 +216,48 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding: 32px;
-  border: 2px dashed rgba(59, 130, 246, 0.5);
-  border-radius: 12px;
-  background-color: rgba(255, 255, 255, 0.95);
-}
-
-.drag-overlay-icon {
-  font-size: 64px;
-  opacity: 0.7;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  border: 2px dashed var(--color-primary-text);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-bg-main) 88%, transparent);
+  color: var(--color-primary-text);
+  animation: pop-in var(--dur-slow) var(--ease-out) both;
 }
 
 .drag-overlay-text {
-  font-size: 18px;
+  font-size: var(--text-lg);
   font-weight: 500;
-  color: #1e40af;
-  text-align: center;
+  color: var(--color-text-primary);
 }
 
-/* Loading Overlay Styles */
 .loading-overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   z-index: 9998;
-  background-color: rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(2px);
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  background: var(--color-bg-scrim);
 }
 
-.loading-spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid rgba(255, 255, 255, 0.3);
-  border-top-color: white;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+.loading-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-elevated);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-primary-text);
 }
 
 .loading-text {
-  color: white;
-  font-size: 16px;
+  font-size: var(--text-base);
   font-weight: 500;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Fade Transition */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
+  color: var(--color-text-primary);
 }
 </style>

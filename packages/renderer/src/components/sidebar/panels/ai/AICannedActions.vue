@@ -47,34 +47,39 @@ const actions: QuickAction[] = [
 .canned-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-background);
+  gap: 6px;
+  padding: 10px 14px 0;
 }
 
 .action-button {
-  padding: 6px 12px;
-  font-size: 12px;
+  height: var(--control-sm);
+  padding: 0 10px;
+  font-size: var(--text-sm);
   font-weight: 500;
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  background: var(--color-background-secondary);
-  color: var(--color-text-primary);
-  cursor: pointer;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-secondary);
   white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .action-button:hover:not(:disabled) {
-  background: var(--color-bg-hover);
-  border-color: var(--color-accent, #3b82f6);
+  background: var(--color-primary-alpha);
+  border-color: transparent;
+  color: var(--color-primary-text);
+}
+
+.action-button:active:not(:disabled) {
+  transform: scale(var(--scale-press));
 }
 
 .action-button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 </style>

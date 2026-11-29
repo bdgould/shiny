@@ -198,7 +198,8 @@ export class MobiProvider extends BaseProvider {
   async execute(
     config: BackendConfig,
     query: string,
-    credentials?: BackendCredentials
+    credentials?: BackendCredentials,
+    signal?: AbortSignal
   ): Promise<QueryResult> {
     // Validate query size
     if (query.length > 100000) {
@@ -261,6 +262,7 @@ export class MobiProvider extends BaseProvider {
         },
         data: query,
         responseType: isRdfResponse ? 'text' : 'json',
+        signal,
       })
 
       console.log('[MobiProvider] Query executed successfully:', {
@@ -297,6 +299,7 @@ export class MobiProvider extends BaseProvider {
               },
               data: query,
               responseType: isRdfResponse ? 'text' : 'json',
+              signal,
             })
 
             return {

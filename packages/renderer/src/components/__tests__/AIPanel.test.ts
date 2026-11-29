@@ -238,8 +238,11 @@ describe('AIPanel - configured', () => {
     await send('find classes')
 
     const store = useAIChatStore()
+    // The active tab goes along so tools can read its query and results
     expect(executeMock).toHaveBeenCalledWith(expect.objectContaining({ name: 'searchOntology' }), {
       backendId: 'b1',
+      tab: expect.objectContaining({ id: tabId, backendId: 'b1' }),
+      backends: [],
     })
     const tc = store.findToolCall('tc-searchOntology')!.toolCall
     expect(tc.status).toBe('completed')

@@ -17,27 +17,19 @@
         :aria-label="'Send message'"
         @click="sendMessage"
       >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <line x1="22" y1="2" x2="11" y2="13"></line>
-          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-        </svg>
+        <AppIcon name="send" :size="15" />
       </button>
     </div>
-    <div class="input-hint">Press Enter to send, Shift+Enter for new line</div>
+    <div class="input-hint">
+      <kbd>Enter</kbd> to send, <kbd>Shift</kbd>+<kbd>Enter</kbd> for new line
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import { ref, nextTick, onMounted, watch } from 'vue'
+import { useSidebarStore } from '@/stores/sidebar'
 
 defineProps<{
   disabled?: boolean
@@ -50,6 +42,20 @@ const emit = defineEmits<{
 
 const inputValue = ref('')
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
+const sidebarStore = useSidebarStore()
+
+// The AI shortcut asks for focus; the panel may still be animating in when it does
+function focusIfRequested() {
+  if (!sidebarStore.aiInputFocusRequested || !textareaRef.value) return
+  sidebarStore.clearAIInputFocusRequest()
+  textareaRef.value.focus()
+}
+
+onMounted(focusIfRequested)
+watch(
+  () => sidebarStore.aiInputFocusRequested,
+  () => void nextTick(focusIfRequested)
+)
 
 function handleKeydown(event: KeyboardEvent) {
   if (event.key === 'Enter' && !event.shiftKey) {
@@ -107,37 +113,38 @@ defineExpose({
 
 <style scoped>
 .chat-input-container {
-  padding: 12px 16px 16px;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-background);
+  padding: 10px 14px 12px;
 }
 
 .input-wrapper {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
-  background: var(--color-background-secondary);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  padding: 8px 8px 8px 12px;
-  transition: border-color 0.15s;
+  gap: 6px;
+  padding: 5px 5px 5px 10px;
+  background: var(--color-bg-input);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
 }
 
 .input-wrapper:focus-within {
-  border-color: var(--color-accent, #3b82f6);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-alpha);
 }
 
 .chat-textarea {
   flex: 1;
+  min-height: 28px;
+  max-height: 150px;
+  padding: 4px 0;
   border: none;
   background: transparent;
   resize: none;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: var(--text-base);
+  line-height: 20px;
   color: var(--color-text-primary);
-  font-family: inherit;
-  min-height: 24px;
-  max-height: 150px;
   overflow-y: auto;
 }
 
@@ -145,45 +152,52 @@ defineExpose({
   outline: none;
 }
 
-.chat-textarea::placeholder {
-  color: var(--color-text-secondary);
-}
-
 .chat-textarea:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
 }
 
+/* Send lights up only when there is something to send */
 .send-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: none;
-  border-radius: 8px;
-  background: var(--color-accent, #3b82f6);
-  color: white;
-  cursor: pointer;
-  transition:
-    background-color 0.15s,
-    opacity 0.15s;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .send-button:hover:not(:disabled) {
-  background: #2563eb;
+  background: var(--color-primary-hover);
+}
+
+.send-button:active:not(:disabled) {
+  transform: scale(0.92);
 }
 
 .send-button:disabled {
-  opacity: 0.5;
+  background: var(--color-bg-active);
+  color: var(--color-text-tertiary);
   cursor: not-allowed;
 }
 
 .input-hint {
-  font-size: 11px;
-  color: var(--color-text-secondary);
   margin-top: 6px;
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
   text-align: center;
+}
+
+.input-hint kbd {
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
 }
 </style>

@@ -103,6 +103,12 @@ describe('preload bridge', () => {
         () => api.query.execute('SELECT * {}', 'b1'),
         ['query:execute', { query: 'SELECT * {}', backendId: 'b1' }],
       ],
+      [
+        'query.execute with a request id',
+        () => api.query.execute('SELECT * {}', 'b1', 'r1'),
+        ['query:execute', { query: 'SELECT * {}', backendId: 'b1', requestId: 'r1' }],
+      ],
+      ['query.cancel', () => api.query.cancel('r1'), ['query:cancel', { requestId: 'r1' }]],
       ['backends.getAll', () => api.backends.getAll(), ['backends:getAll']],
       [
         'backends.create',
@@ -312,6 +318,18 @@ describe('preload bridge', () => {
   })
 
   describe('event subscriptions', () => {
+    it('menu.onCommand passes string commands through and drops anything else', () => {
+      const cb = vi.fn()
+      const unsubscribe = api.menu.onCommand(cb)
+      emit('menu:command', 'toggleSidebar')
+      emit('menu:command', { evil: true })
+      emit('menu:command')
+      expect(cb).toHaveBeenCalledTimes(1)
+      expect(cb).toHaveBeenCalledWith('toggleSidebar')
+      unsubscribe()
+      expect(listenerCount('menu:command')).toBe(0)
+    })
+
     const menuCases: Array<[string, (cb: () => void) => () => void, string]> = [
       ['menu.onNewQuery', (cb) => api.menu.onNewQuery(cb), 'menu:newQuery'],
       ['menu.onSaveQuery', (cb) => api.menu.onSaveQuery(cb), 'menu:saveQuery'],

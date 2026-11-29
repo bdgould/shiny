@@ -45,10 +45,10 @@ export default mergeConfig(
         // Ratchet floors: measured across all source files, not just files tests import.
         // Raise these as coverage improves; never lower them.
         thresholds: {
-          lines: 88,
-          functions: 87,
-          branches: 85,
-          statements: 88,
+          lines: 90,
+          functions: 89,
+          branches: 87,
+          statements: 90,
         },
       },
     },

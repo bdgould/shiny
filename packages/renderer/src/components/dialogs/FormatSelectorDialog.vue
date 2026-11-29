@@ -1,33 +1,39 @@
 <template>
   <Teleport to="body">
-    <div v-if="open" class="dialog-overlay" @click="handleOverlayClick">
-      <div class="dialog" @click.stop>
-        <div class="dialog-header">
-          <h3>{{ title }}</h3>
-          <button class="btn-close" aria-label="Close dialog" @click="close">×</button>
-        </div>
-        <div class="dialog-content">
-          <div class="format-options">
-            <button
-              v-for="format in formats"
-              :key="format.value"
-              class="format-option"
-              @click="selectFormat(format.value)"
-            >
-              <span class="format-label">{{ format.label }}</span>
-              <span class="format-extension">.{{ getExtension(format.value) }}</span>
+    <Transition name="dialog">
+      <div v-if="open" class="dialog-overlay" @click="handleOverlayClick">
+        <div class="dialog" role="dialog" aria-modal="true" :aria-label="title" @click.stop>
+          <div class="dialog-header">
+            <h3>{{ title }}</h3>
+            <button class="btn-close btn-icon" aria-label="Close dialog" @click="close">
+              <AppIcon name="close" :size="14" />
             </button>
           </div>
-        </div>
-        <div class="dialog-footer">
-          <button class="btn-secondary" @click="close">Cancel</button>
+          <div class="dialog-content">
+            <div class="format-options">
+              <button
+                v-for="format in formats"
+                :key="format.value"
+                class="format-option"
+                @click="selectFormat(format.value)"
+              >
+                <span class="format-label">{{ format.label }}</span>
+                <span class="format-extension">.{{ getExtension(format.value) }}</span>
+              </button>
+            </div>
+          </div>
+          <div class="dialog-footer">
+            <button class="btn-secondary" @click="close">Cancel</button>
+          </div>
         </div>
       </div>
-    </div>
+    </Transition>
   </Teleport>
 </template>
 
 <script setup lang="ts">
+import { onUnmounted, watch } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { FORMAT_EXTENSIONS } from '@/utils/serializeResults'
 
 interface Format {
@@ -46,7 +52,7 @@ interface Emits {
   (e: 'close'): void
 }
 
-withDefaults(defineProps<Props>(), { title: 'Select Export Format' })
+const props = withDefaults(defineProps<Props>(), { title: 'Select Export Format' })
 const emit = defineEmits<Emits>()
 
 function close() {
@@ -61,6 +67,22 @@ function handleOverlayClick() {
   close()
 }
 
+// Escape dismisses the dialog while it is open
+function handleKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') close()
+}
+
+watch(
+  () => props.open,
+  (isOpen) => {
+    if (isOpen) document.addEventListener('keydown', handleKeydown)
+    else document.removeEventListener('keydown', handleKeydown)
+  },
+  { immediate: true }
+)
+
+onUnmounted(() => document.removeEventListener('keydown', handleKeydown))
+
 function getExtension(format: string): string {
   return FORMAT_EXTENSIONS[format] || format
 }
@@ -69,104 +91,71 @@ function getExtension(format: string): string {
 <style scoped>
 .dialog-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.6);
+  inset: 0;
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
-  backdrop-filter: blur(2px);
+  background: var(--color-bg-scrim);
 }
 
 .dialog {
-  background: var(--color-bg-main);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-  width: 90%;
-  max-width: 400px;
-  max-height: 80vh;
   display: flex;
   flex-direction: column;
+  width: 90%;
+  max-width: 380px;
+  max-height: 80vh;
   overflow: hidden;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
 }
 
 .dialog-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-bg-header);
+  padding: 12px 10px 4px 16px;
 }
 
 .dialog-header h3 {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--text-md);
   font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.btn-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  background: transparent;
-  border: none;
-  border-radius: 4px;
-  color: var(--color-text-secondary);
-  font-size: 1.5rem;
-  line-height: 1;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.btn-close:hover {
-  background: var(--color-bg-hover);
   color: var(--color-text-primary);
 }
 
 .dialog-content {
   flex: 1;
   overflow-y: auto;
-  padding: 1.25rem;
+  padding: 8px;
 }
 
 .format-options {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 2px;
 }
 
 .format-option {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.875rem 1rem;
-  background: var(--color-bg-header);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
+  gap: 12px;
+  padding: 8px 10px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
   color: var(--color-text-primary);
-  font-size: 0.9375rem;
-  cursor: pointer;
-  transition: all 0.15s;
+  font-size: var(--text-base);
+  text-align: left;
+  transition: background-color var(--dur-fast) ease;
 }
 
-.format-option:hover {
+.format-option:hover,
+.format-option:focus-visible {
   background: var(--color-bg-hover);
-  border-color: var(--color-primary);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.format-option:active {
-  transform: translateY(0);
 }
 
 .format-label {
@@ -174,37 +163,16 @@ function getExtension(format: string): string {
 }
 
 .format-extension {
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   color: var(--color-text-secondary);
-  background: var(--color-bg-main);
-  padding: 0.25rem 0.5rem;
-  border-radius: 3px;
 }
 
 .dialog-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
+  gap: 8px;
+  padding: 10px 12px;
   border-top: 1px solid var(--color-border);
-  background: var(--color-bg-header);
-}
-
-.btn-secondary {
-  padding: 0.5rem 1rem;
-  background: var(--color-bg-main);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.btn-secondary:hover {
-  background: var(--color-bg-hover);
-  border-color: var(--color-text-secondary);
 }
 </style>

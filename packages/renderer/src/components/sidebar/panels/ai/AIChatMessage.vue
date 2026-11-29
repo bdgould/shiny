@@ -72,7 +72,7 @@ function handleContentClick(event: MouseEvent) {
 async function copyToClipboard(text: string, button: HTMLElement) {
   try {
     await navigator.clipboard.writeText(text)
-    button.textContent = '✓ Copied!'
+    button.textContent = 'Copied'
     button.classList.add('copied')
     setTimeout(() => {
       button.textContent = 'Copy'
@@ -90,16 +90,16 @@ const renderedContent = computed(() => {
 
 <style scoped>
 .chat-message {
+  display: flex;
   margin-bottom: 12px;
+  animation: rise-in var(--dur-slow) var(--ease-out) both;
 }
 
 .chat-message.role-user {
-  display: flex;
   justify-content: flex-end;
 }
 
 .chat-message.role-assistant {
-  display: flex;
   justify-content: flex-start;
 }
 
@@ -108,78 +108,88 @@ const renderedContent = computed(() => {
 }
 
 .message-bubble {
-  max-width: 85%;
-  padding: 10px 14px;
-  border-radius: 12px;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: var(--text-base);
+  line-height: 1.55;
+  user-select: text;
 }
 
 .user-bubble {
-  background: var(--color-accent, #3b82f6);
-  color: white;
-  border-bottom-right-radius: 4px;
+  max-width: 85%;
+  padding: 7px 11px;
+  border-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
 }
 
+/* The assistant writes on the panel itself: no bubble, full width */
 .assistant-bubble {
-  background: var(--color-background-secondary);
+  width: 100%;
+  min-width: 0;
   color: var(--color-text-primary);
-  border-bottom-left-radius: 4px;
-  border: 1px solid var(--color-border);
 }
 
 .message-content {
   word-wrap: break-word;
 }
 
+.user-bubble .message-content {
+  white-space: pre-wrap;
+}
+
 /* Markdown styles */
 .markdown-content :deep(.code-block-wrapper) {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  position: relative;
   margin: 8px 0;
-  gap: 4px;
 }
 
 .markdown-content :deep(.copy-code-btn) {
-  padding: 3px 10px;
-  font-size: 11px;
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 2px 8px;
+  font-size: var(--text-xs);
   font-family: inherit;
-  background: var(--color-background);
+  background: var(--color-bg-elevated);
   color: var(--color-text-secondary);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  cursor: pointer;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  opacity: 0;
   transition:
-    background-color 0.2s,
-    color 0.2s,
-    border-color 0.2s;
+    opacity var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+
+.markdown-content :deep(.code-block-wrapper:hover .copy-code-btn),
+.markdown-content :deep(.copy-code-btn:focus-visible),
+.markdown-content :deep(.copy-code-btn.copied) {
+  opacity: 1;
 }
 
 .markdown-content :deep(.copy-code-btn:hover) {
-  background: var(--color-background-secondary);
   color: var(--color-text-primary);
 }
 
 .markdown-content :deep(.copy-code-btn.copied) {
-  color: var(--color-success, #22c55e);
-  border-color: var(--color-success, #22c55e);
+  color: var(--color-success);
+  border-color: var(--color-success-border);
 }
 
 .markdown-content :deep(pre) {
-  background: var(--color-background);
-  padding: 10px;
-  border-radius: 6px;
-  border: 1px solid var(--color-border);
-  overflow-x: auto;
-  margin: 0;
   width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--color-bg-main);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
   box-sizing: border-box;
 }
 
 .markdown-content :deep(code) {
-  font-family: var(--font-mono, monospace);
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
 }
 
 .markdown-content :deep(pre code) {
@@ -188,13 +198,13 @@ const renderedContent = computed(() => {
 }
 
 .markdown-content :deep(code:not(pre code)) {
-  background: var(--color-background);
-  padding: 2px 6px;
-  border-radius: 4px;
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-active);
 }
 
 .markdown-content :deep(a) {
-  color: var(--color-accent, #3b82f6);
+  color: var(--color-primary-text);
   text-decoration: none;
 }
 
@@ -290,8 +300,9 @@ const renderedContent = computed(() => {
 .markdown-content :deep(blockquote) {
   margin: 8px 0;
   padding: 8px 12px;
-  border-left: 3px solid var(--color-accent, #3b82f6);
-  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
   color: var(--color-text-secondary);
 }
 
@@ -304,7 +315,7 @@ const renderedContent = computed(() => {
   border-collapse: collapse;
   margin: 8px 0;
   width: 100%;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .markdown-content :deep(th),
@@ -315,12 +326,12 @@ const renderedContent = computed(() => {
 }
 
 .markdown-content :deep(th) {
-  background: var(--color-background);
+  background: var(--color-bg-subtle);
   font-weight: 600;
 }
 
 .markdown-content :deep(tr:nth-child(even)) {
-  background: var(--color-background);
+  background: var(--color-bg-subtle);
 }
 
 /* Horizontal rule */
@@ -334,36 +345,23 @@ const renderedContent = computed(() => {
 .typing-indicator {
   display: flex;
   gap: 4px;
-  padding: 4px 0;
+  padding: 8px 0;
 }
 
 .typing-indicator span {
-  width: 8px;
-  height: 8px;
-  background: var(--color-text-secondary);
+  width: 6px;
+  height: 6px;
+  background: var(--color-text-tertiary);
   border-radius: 50%;
-  animation: typing 1.4s infinite ease-in-out both;
-}
-
-.typing-indicator span:nth-child(1) {
-  animation-delay: -0.32s;
+  animation: pulse-dot 1.2s infinite ease-in-out both;
 }
 
 .typing-indicator span:nth-child(2) {
-  animation-delay: -0.16s;
+  animation-delay: 0.15s;
 }
 
-@keyframes typing {
-  0%,
-  80%,
-  100% {
-    transform: scale(0.6);
-    opacity: 0.5;
-  }
-  40% {
-    transform: scale(1);
-    opacity: 1;
-  }
+.typing-indicator span:nth-child(3) {
+  animation-delay: 0.3s;
 }
 
 /* Tool calls section */

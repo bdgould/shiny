@@ -65,6 +65,8 @@ export function buildSystemPrompt(
     '- Search the ontology for classes, properties, and individuals',
     '- Get details about specific ontology elements',
     '- Execute SPARQL queries (requires user approval)',
+    '- Read the query open in the editor (getCurrentQuery) and page through the results the user is looking at (getQueryResults)',
+    "- Read Shiny's own settings and configured backends (getAppSettings, read-only)",
   ]
 
   // Add query context tool info if enabled
@@ -81,6 +83,7 @@ export function buildSystemPrompt(
     '- Suggest improvements and best practices',
     '- Point out potential issues or errors',
     '- Use the ontology search tools to find relevant classes and properties',
+    '- When the user asks about their results, read them with getQueryResults instead of re-running the query; fetch more pages only if the first does not answer the question',
     '- Results of older tool calls may be elided from the history to save context; call the tool again if you need the data'
   )
 

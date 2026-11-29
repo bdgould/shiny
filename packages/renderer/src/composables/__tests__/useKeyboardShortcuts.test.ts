@@ -1,7 +1,12 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { mount } from '@vue/test-utils'
-import { useKeyboardShortcuts, type KeyboardShortcut } from '../useKeyboardShortcuts'
+import {
+  useKeyboardShortcuts,
+  matchesShortcut,
+  type KeyboardShortcut,
+  type KeyboardShortcutOptions,
+} from '../useKeyboardShortcuts'
 
 const originalPlatform = navigator.platform
 
@@ -9,10 +14,10 @@ function setPlatform(platform: string) {
   Object.defineProperty(navigator, 'platform', { value: platform, configurable: true })
 }
 
-function mountWith(shortcuts: KeyboardShortcut[]) {
+function mountWith(shortcuts: KeyboardShortcut[], options?: KeyboardShortcutOptions) {
   const Comp = defineComponent({
     setup() {
-      useKeyboardShortcuts(shortcuts)
+      useKeyboardShortcuts(shortcuts, options)
       return () => h('div')
     },
   })
@@ -115,5 +120,84 @@ describe('useKeyboardShortcuts', () => {
     wrapper.unmount()
     press({ key: 'z' })
     expect(callback).not.toHaveBeenCalled()
+  })
+
+  describe('matchesShortcut', () => {
+    const ev = (init: KeyboardEventInit) => new KeyboardEvent('keydown', init)
+
+    it('matches by code when given, ignoring the shifted key', () => {
+      const s: KeyboardShortcut = {
+        code: 'BracketRight',
+        ctrlOrCmd: true,
+        shift: true,
+        callback: vi.fn(),
+      }
+      expect(
+        matchesShortcut(
+          ev({ key: '}', code: 'BracketRight', metaKey: true, shiftKey: true }),
+          s,
+          true
+        )
+      ).toBe(true)
+      expect(
+        matchesShortcut(
+          ev({ key: ']', code: 'BracketLeft', metaKey: true, shiftKey: true }),
+          s,
+          true
+        )
+      ).toBe(false)
+    })
+
+    it('treats ctrl as the Control key on every platform, never with Cmd', () => {
+      const s: KeyboardShortcut = { key: 'Tab', ctrl: true, callback: vi.fn() }
+      expect(matchesShortcut(ev({ key: 'Tab', ctrlKey: true }), s, true)).toBe(true)
+      expect(matchesShortcut(ev({ key: 'Tab', ctrlKey: true }), s, false)).toBe(true)
+      expect(matchesShortcut(ev({ key: 'Tab', ctrlKey: true, metaKey: true }), s, true)).toBe(false)
+      expect(matchesShortcut(ev({ key: 'Tab', metaKey: true }), s, true)).toBe(false)
+    })
+
+    it('honours the platform filter', () => {
+      const mac: KeyboardShortcut = { key: 'x', platform: 'mac', callback: vi.fn() }
+      const other: KeyboardShortcut = { key: 'x', platform: 'other', callback: vi.fn() }
+      expect(matchesShortcut(ev({ key: 'x' }), mac, true)).toBe(true)
+      expect(matchesShortcut(ev({ key: 'x' }), mac, false)).toBe(false)
+      expect(matchesShortcut(ev({ key: 'x' }), other, true)).toBe(false)
+      expect(matchesShortcut(ev({ key: 'x' }), other, false)).toBe(true)
+    })
+
+    it('needs a key or a code', () => {
+      expect(matchesShortcut(ev({ key: 'x' }), { callback: vi.fn() }, false)).toBe(false)
+    })
+  })
+
+  it('in capture mode, runs before and hides the event from inner handlers', () => {
+    setPlatform('Win32')
+    const callback = vi.fn()
+    const inner = vi.fn()
+    const wrapper = mountWith([{ key: 'i', ctrlOrCmd: true, callback }], { capture: true })
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    target.addEventListener('keydown', inner)
+
+    target.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'i', ctrlKey: true, bubbles: true, cancelable: true })
+    )
+    expect(callback).toHaveBeenCalledTimes(1)
+    expect(inner).not.toHaveBeenCalled()
+
+    // Non-matching keys still reach the target
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'u', ctrlKey: true, bubbles: true }))
+    expect(inner).toHaveBeenCalledTimes(1)
+    target.remove()
+    wrapper.unmount()
+  })
+
+  it('ignores keys pressed while an IME is composing', () => {
+    setPlatform('Win32')
+    const callback = vi.fn()
+    const wrapper = mountWith([{ key: 'b', ctrlOrCmd: true, callback }])
+    press({ key: 'b', ctrlKey: true, isComposing: true })
+    expect(callback).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 })

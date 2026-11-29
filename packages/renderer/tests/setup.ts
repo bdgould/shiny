@@ -10,6 +10,10 @@ import { vi } from 'vitest'
 config.global.stubs = {
   // Stub teleport for modal/dialog components
   Teleport: true,
+  // Render transitions synchronously: happy-dom never fires transitionend,
+  // so an out-in swap would otherwise leave the old view mounted
+  transition: true,
+  'transition-group': true,
 }
 
 // Mock FileReader for file drag-drop tests
@@ -105,6 +109,7 @@ class MockFileReader {
 ;(global as any).electronAPI = {
   query: {
     execute: vi.fn(),
+    cancel: vi.fn(async () => true),
   },
   backends: {
     getAll: vi.fn(),
@@ -132,6 +137,7 @@ class MockFileReader {
     onSaveResults: vi.fn(() => () => {}),
     onFormatQuery: vi.fn(() => () => {}),
     onToggleResultsWindow: vi.fn(() => () => {}),
+    onCommand: vi.fn(() => () => {}),
   },
   resultsWindow: {
     open: vi.fn(async () => true),

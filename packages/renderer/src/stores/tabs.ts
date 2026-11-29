@@ -11,6 +11,8 @@ export interface Tab {
   error: string | null
   isExecuting: boolean
   queryType: QueryType | null
+  // The query text that produced `results`; the editor may have changed since.
+  executedQuery?: string | null
   filePath: string | null
   isDirty: boolean
   backendId: string | null
@@ -171,11 +173,17 @@ export const useTabsStore = defineStore('tabs', () => {
   }
 
   // Update tab results
-  function setTabResults(tabId: string, results: any, queryType: QueryType | null) {
+  function setTabResults(
+    tabId: string,
+    results: any,
+    queryType: QueryType | null,
+    executedQuery: string | null = null
+  ) {
     const tab = getTab(tabId)
     if (!tab) return
 
     tab.results = results
+    tab.executedQuery = executedQuery
     tab.queryType = queryType
     tab.error = null
     tab.lastExecutedAt = Date.now()
@@ -242,6 +250,7 @@ export const useTabsStore = defineStore('tabs', () => {
           ...tab,
           // Don't persist results - they can be huge
           results: null,
+          executedQuery: null,
           error: null,
           isExecuting: false,
         })),

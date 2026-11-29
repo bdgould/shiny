@@ -177,7 +177,7 @@ describe('useResultsWindowSync', () => {
 
     callbacks.execute()
     await Promise.resolve()
-    expect(execute).toHaveBeenCalledWith('ASK {}', 'b1')
+    expect(execute).toHaveBeenCalledWith('ASK {}', 'b1', expect.any(String))
 
     pane.setPoppedOut(false)
     callbacks.toggle()

@@ -1,23 +1,30 @@
 <template>
   <div class="backend-list">
-    <div class="list-header">
+    <div class="list-header panel-header">
       <h2>Backends</h2>
-      <button class="btn-primary btn-sm" @click="$emit('add')">+ Add Backend</button>
+      <button class="btn-primary btn-sm" @click="$emit('add')">
+        <AppIcon name="plus" :size="12" />
+        Add Backend
+      </button>
     </div>
 
-    <div v-if="connectionStore.isLoading" class="loading-state">Loading backends...</div>
+    <div v-if="connectionStore.isLoading" class="loading-state placeholder">
+      <span class="spinner"></span>
+      Loading backends...
+    </div>
 
-    <div v-else-if="connectionStore.error" class="error-state">
+    <div v-else-if="connectionStore.error" class="error-state placeholder error">
       <p>{{ connectionStore.error }}</p>
       <button class="btn-secondary btn-sm" @click="connectionStore.loadBackends()">Retry</button>
     </div>
 
-    <div v-else-if="!connectionStore.hasBackends" class="empty-state">
-      <p>No backends configured</p>
-      <p class="empty-hint">Click "Add Backend" to create your first connection</p>
+    <div v-else-if="!connectionStore.hasBackends" class="empty-state placeholder">
+      <AppIcon name="plug" :size="22" class="placeholder-icon" />
+      <p class="placeholder-title">No backends configured</p>
+      <p class="empty-hint placeholder-hint">Click "Add Backend" to create your first connection</p>
     </div>
 
-    <div v-else class="backend-items">
+    <TransitionGroup v-else name="list" tag="div" class="backend-items">
       <BackendListItem
         v-for="backend in connectionStore.backends"
         :key="backend.id"
@@ -28,7 +35,7 @@
         @edit="$emit('edit', backend)"
         @delete="handleDelete(backend.id)"
       />
-    </div>
+    </TransitionGroup>
   </div>
 </template>
 
@@ -36,6 +43,7 @@
 import { ref } from 'vue'
 import { useConnectionStore } from '@/stores/connection'
 import BackendListItem from './BackendListItem.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import type { BackendConfig } from '@/types/backends'
 
 const connectionStore = useConnectionStore()
@@ -94,85 +102,14 @@ async function handleDelete(backendId: string) {
   height: 100%;
 }
 
-.list-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.list-header h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.btn-sm {
-  padding: 6px 12px;
-  font-size: 13px;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  border: none;
-  font-weight: 500;
-}
-
-.btn-primary {
-  background: var(--color-primary);
-  color: white;
-}
-
-.btn-primary:hover {
-  background: var(--color-primary-hover);
-}
-
-.btn-secondary {
-  background: transparent;
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-}
-
-.btn-secondary:hover {
-  background: var(--color-bg-hover);
-}
-
 .backend-items {
+  position: relative;
   flex: 1;
   overflow-y: auto;
-  padding: 12px;
+  padding: 10px;
 }
 
-.loading-state,
-.error-state,
-.empty-state {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 32px 16px;
-  text-align: center;
-  color: var(--color-text-secondary);
-}
-
-.empty-state p {
-  margin: 0 0 8px 0;
-  font-size: 14px;
-}
-
-.empty-hint {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  opacity: 0.8;
-}
-
-.error-state {
-  color: var(--color-error);
-}
-
-.error-state p {
-  margin: 0 0 12px 0;
+.error-state .btn-secondary {
+  margin-top: 8px;
 }
 </style>

@@ -4,6 +4,8 @@ import { setActivePinia, createPinia } from 'pinia'
 import AIChatMessages from '../sidebar/panels/ai/AIChatMessages.vue'
 import AIChatMessage from '../sidebar/panels/ai/AIChatMessage.vue'
 import ToolCallCard from '../sidebar/panels/ai/ToolCallCard.vue'
+import AIChatInput from '../sidebar/panels/ai/AIChatInput.vue'
+import { useSidebarStore } from '@/stores/sidebar'
 import { useTabsStore } from '@/stores/tabs'
 import { useConnectionStore } from '@/stores/connection'
 import type { ChatMessage, ToolCall } from '@/types/aiChat'
@@ -104,7 +106,7 @@ describe('AIChatMessage', () => {
     await btn.trigger('click')
     await flushPromises()
     expect(writeText).toHaveBeenCalledWith('SELECT * WHERE { ?s ?p "<x>" }')
-    expect(btn.text()).toBe('✓ Copied!')
+    expect(btn.text()).toBe('Copied')
     vi.advanceTimersByTime(2000)
     expect(btn.text()).toBe('Copy')
 
@@ -141,7 +143,7 @@ describe('ToolCallCard', () => {
     withBackend()
     const w = mount(ToolCallCard, { props: { toolCall: tool() } })
     expect(w.find('.tool-name').text()).toBe('Search Ontology')
-    expect(w.find('.tool-icon').text()).toBe('🔍')
+    expect(w.find('.tool-icon').attributes('data-icon')).toBe('search')
     expect(w.find('.status-badge').text()).toBe('Awaiting Approval')
     expect(w.find('.target-backend').text()).toContain('DBpedia')
     expect(w.find('.json-display').text()).toContain('"q": "Person"')
@@ -214,12 +216,31 @@ describe('ToolCallCard', () => {
       },
     })
     expect(w.find('.tool-name').text()).toBe('customTool')
-    expect(w.find('.tool-icon').text()).toBe('⚙')
+    expect(w.find('.tool-icon').attributes('data-icon')).toBe('wrench')
     expect(w.find('.latency-badge').text()).toBe('1.50s')
     await w.find('.tool-header').trigger('click')
     expect(w.find('.error-display').text()).toBe('kaboom')
 
     await w.setProps({ toolCall: tool({ status: 'weird' as never }) })
     expect(w.find('.status-badge').text()).toBe('weird')
+  })
+})
+
+describe('AIChatInput focus requests', () => {
+  it('takes focus when mounted with a pending request', () => {
+    useSidebarStore().requestAIInputFocus()
+    const w = mount(AIChatInput, { attachTo: document.body })
+    expect(document.activeElement).toBe(w.find('textarea').element)
+    expect(useSidebarStore().aiInputFocusRequested).toBe(false)
+    w.unmount()
+  })
+
+  it('takes focus when a request arrives while mounted', async () => {
+    const w = mount(AIChatInput, { attachTo: document.body })
+    expect(document.activeElement).not.toBe(w.find('textarea').element)
+    useSidebarStore().requestAIInputFocus()
+    await flushPromises()
+    expect(document.activeElement).toBe(w.find('textarea').element)
+    w.unmount()
   })
 })

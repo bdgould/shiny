@@ -11,8 +11,14 @@
     <div class="settings-content">
       <!-- Global Settings (Collapsible) -->
       <div class="collapsible-section">
-        <button class="section-header" @click="toggleSection('global')">
-          <span class="expand-icon">{{ expandedSections.global ? '▼' : '▶' }}</span>
+        <button
+          class="section-header"
+          :aria-expanded="expandedSections.global"
+          @click="toggleSection('global')"
+        >
+          <span class="expand-icon" :class="{ expanded: expandedSections.global }">
+            <AppIcon name="chevron-right" :size="14" />
+          </span>
           <h3>Global Settings</h3>
         </button>
         <div v-show="expandedSections.global" class="section-content">
@@ -69,8 +75,14 @@
       <template v-if="selectedBackend">
         <!-- Backend Configuration (Collapsible) -->
         <div class="collapsible-section">
-          <button class="section-header" @click="toggleSection('config')">
-            <span class="expand-icon">{{ expandedSections.config ? '▼' : '▶' }}</span>
+          <button
+            class="section-header"
+            :aria-expanded="expandedSections.config"
+            @click="toggleSection('config')"
+          >
+            <span class="expand-icon" :class="{ expanded: expandedSections.config }">
+              <AppIcon name="chevron-right" :size="14" />
+            </span>
             <h3>Backend Configuration</h3>
           </button>
           <div v-show="expandedSections.config" class="section-content">
@@ -117,19 +129,19 @@
                 <h4>Cache Status</h4>
                 <div v-if="cacheStats" class="status-grid">
                   <div class="status-item">
-                    <span class="status-label">Classes:</span>
+                    <span class="status-label">Classes</span>
                     <span class="status-value">{{ cacheStats.classCount }}</span>
                   </div>
                   <div class="status-item">
-                    <span class="status-label">Properties:</span>
+                    <span class="status-label">Properties</span>
                     <span class="status-value">{{ cacheStats.propertyCount }}</span>
                   </div>
                   <div class="status-item">
-                    <span class="status-label">Individuals:</span>
+                    <span class="status-label">Individuals</span>
                     <span class="status-value">{{ cacheStats.individualCount }}</span>
                   </div>
                   <div class="status-item">
-                    <span class="status-label">Last Updated:</span>
+                    <span class="status-label">Last Updated</span>
                     <span class="status-value">{{
                       formatTimestamp(cacheMetadata?.lastUpdated)
                     }}</span>
@@ -144,6 +156,8 @@
                     :disabled="isRefreshing"
                     @click="refreshCache"
                   >
+                    <span v-if="isRefreshing" class="spinner"></span>
+                    <AppIcon v-else name="refresh" :size="13" />
                     {{ isRefreshing ? 'Refreshing...' : 'Refresh Cache Now' }}
                   </button>
                   <button v-if="cacheStats" class="btn-secondary btn-small" @click="clearCache">
@@ -157,8 +171,14 @@
 
         <!-- SPARQL Queries (Collapsible) -->
         <div v-if="cacheEnabled" class="collapsible-section">
-          <button class="section-header" @click="toggleSection('queries')">
-            <span class="expand-icon">{{ expandedSections.queries ? '▼' : '▶' }}</span>
+          <button
+            class="section-header"
+            :aria-expanded="expandedSections.queries"
+            @click="toggleSection('queries')"
+          >
+            <span class="expand-icon" :class="{ expanded: expandedSections.queries }">
+              <AppIcon name="chevron-right" :size="14" />
+            </span>
             <h3>SPARQL Queries</h3>
           </button>
           <div v-show="expandedSections.queries" class="section-content">
@@ -195,11 +215,15 @@
                 class="test-result"
                 :class="testResults.classes.valid ? 'success' : 'error'"
               >
-                {{
+                <AppIcon
+                  :name="testResults.classes.valid ? 'check-circle' : 'x-circle'"
+                  :size="14"
+                />
+                <span>{{
                   testResults.classes.valid
-                    ? `✓ Valid (${testResults.classes.resultCount} results)`
-                    : `✗ ${testResults.classes.error}`
-                }}
+                    ? `Valid (${testResults.classes.resultCount} results)`
+                    : testResults.classes.error
+                }}</span>
               </div>
             </div>
 
@@ -231,11 +255,15 @@
                 class="test-result"
                 :class="testResults.properties.valid ? 'success' : 'error'"
               >
-                {{
+                <AppIcon
+                  :name="testResults.properties.valid ? 'check-circle' : 'x-circle'"
+                  :size="14"
+                />
+                <span>{{
                   testResults.properties.valid
-                    ? `✓ Valid (${testResults.properties.resultCount} results)`
-                    : `✗ ${testResults.properties.error}`
-                }}
+                    ? `Valid (${testResults.properties.resultCount} results)`
+                    : testResults.properties.error
+                }}</span>
               </div>
             </div>
 
@@ -267,11 +295,15 @@
                 class="test-result"
                 :class="testResults.individuals.valid ? 'success' : 'error'"
               >
-                {{
+                <AppIcon
+                  :name="testResults.individuals.valid ? 'check-circle' : 'x-circle'"
+                  :size="14"
+                />
+                <span>{{
                   testResults.individuals.valid
-                    ? `✓ Valid (${testResults.individuals.resultCount} results)`
-                    : `✗ ${testResults.individuals.error}`
-                }}
+                    ? `Valid (${testResults.individuals.resultCount} results)`
+                    : testResults.individuals.error
+                }}</span>
               </div>
             </div>
           </div>
@@ -279,10 +311,16 @@
 
         <!-- Ontology Element Browser (Collapsible) -->
         <div v-if="cacheEnabled && cacheStats" class="collapsible-section">
-          <button class="section-header" @click="toggleSection('browser')">
-            <span class="expand-icon">{{ expandedSections.browser ? '▼' : '▶' }}</span>
+          <button
+            class="section-header"
+            :aria-expanded="expandedSections.browser"
+            @click="toggleSection('browser')"
+          >
+            <span class="expand-icon" :class="{ expanded: expandedSections.browser }">
+              <AppIcon name="chevron-right" :size="14" />
+            </span>
             <h3>Cached Elements Browser</h3>
-            <span class="element-count">({{ cacheStats.totalCount }} total)</span>
+            <span class="element-count tabular">{{ cacheStats.totalCount }} total</span>
           </button>
           <div v-show="expandedSections.browser" class="section-content">
             <p class="section-description">Click any element to copy its IRI to the clipboard.</p>
@@ -304,9 +342,12 @@
                     v-for="type in elementTypes"
                     :key="type.value"
                     :class="['filter-btn', { active: browserFilter.includes(type.value) }]"
+                    :aria-pressed="browserFilter.includes(type.value)"
                     @click="toggleFilter(type.value)"
                   >
-                    {{ type.icon }} {{ type.label }} ({{ getTypeCount(type.value) }})
+                    <AppIcon :name="type.icon" :size="13" />
+                    {{ type.label }}
+                    <span class="filter-count tabular">{{ getTypeCount(type.value) }}</span>
                   </button>
                 </div>
                 <div
@@ -321,7 +362,10 @@
 
             <!-- Browser Results -->
             <div class="browser-results">
-              <div v-if="isBrowserLoading" class="browser-loading">Loading elements...</div>
+              <div v-if="isBrowserLoading" class="browser-loading">
+                <span class="spinner"></span>
+                Loading elements...
+              </div>
               <div v-else-if="browserElements.length === 0" class="browser-empty">
                 No elements found matching your search.
               </div>
@@ -333,7 +377,7 @@
                   @click="selectElement(element)"
                 >
                   <div class="element-header">
-                    <span class="element-icon">{{ getElementIcon(element.type) }}</span>
+                    <AppIcon :name="getElementIcon(element.type)" :size="14" class="element-icon" />
                     <span class="element-label">{{
                       element.label || element.localName || 'Unnamed'
                     }}</span>
@@ -386,6 +430,8 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/ui/AppIcon.vue'
+import type { IconName } from '@/components/ui/icons'
 import { ref, computed, onMounted } from 'vue'
 import { useConnectionStore } from '@/stores/connection'
 import { useOntologyCacheStore } from '@/stores/ontologyCache'
@@ -443,9 +489,9 @@ const browserCopyMessage = ref('')
 const browserCopyMessageType = ref<'success' | 'error'>('success')
 
 const elementTypes = [
-  { value: 'class' as const, label: 'Classes', icon: '📦' },
-  { value: 'property' as const, label: 'Properties', icon: '🔗' },
-  { value: 'individual' as const, label: 'Individuals', icon: '🎯' },
+  { value: 'class' as const, label: 'Classes', icon: 'box' as IconName },
+  { value: 'property' as const, label: 'Properties', icon: 'link' as IconName },
+  { value: 'individual' as const, label: 'Individuals', icon: 'target' as IconName },
 ]
 
 // Computed
@@ -496,9 +542,9 @@ function getTypeCount(type: OntologyElementType): number {
   }
 }
 
-function getElementIcon(type: OntologyElementType): string {
+function getElementIcon(type: OntologyElementType): IconName {
   const typeObj = elementTypes.find((t) => t.value === type)
-  return typeObj?.icon || '❓'
+  return typeObj?.icon || 'info'
 }
 
 async function loadBrowserElements() {
@@ -543,7 +589,7 @@ async function selectElement(element: AnyOntologyElement) {
     await navigator.clipboard.writeText(element.iri)
 
     // Show success message in browser controls
-    browserCopyMessage.value = `✓ Copied: ${element.label || element.localName || 'IRI'}`
+    browserCopyMessage.value = `Copied: ${element.label || element.localName || 'IRI'}`
     browserCopyMessageType.value = 'success'
 
     // Clear message after 3 seconds
@@ -552,7 +598,7 @@ async function selectElement(element: AnyOntologyElement) {
     }, 3000)
   } catch (error) {
     console.error('Failed to copy to clipboard:', error)
-    browserCopyMessage.value = '✗ Failed to copy'
+    browserCopyMessage.value = 'Failed to copy'
     browserCopyMessageType.value = 'error'
 
     setTimeout(() => {
@@ -791,568 +837,369 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.settings-view {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--color-bg-main);
-}
-
-.settings-header {
-  padding: 24px;
-  border-bottom: 1px solid var(--color-border);
-  flex-shrink: 0;
-}
-
-.settings-header h2 {
-  margin: 0 0 8px 0;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.settings-description {
-  margin: 0;
-  font-size: 14px;
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-}
-
-.settings-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 24px;
-}
-
-.settings-section {
-  margin-bottom: 16px;
-}
-
-/* Collapsible Sections */
+/* Collapsible sections */
 .collapsible-section {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
 .section-header {
-  width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px;
-  background: var(--color-bg-secondary);
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px 9px 10px;
+  background: transparent;
   border: none;
-  cursor: pointer;
-  transition: background 0.15s ease;
   text-align: left;
+  transition: background-color var(--dur-fast) ease;
 }
 
 .section-header:hover {
-  background: var(--color-bg-hover);
+  background: var(--color-bg-subtle);
 }
 
 .section-header h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-base);
   font-weight: 600;
   color: var(--color-text-primary);
-  flex: 1;
 }
 
 .expand-icon {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  transition: transform 0.2s ease;
-  width: 16px;
+  display: flex;
+  color: var(--color-text-tertiary);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.expand-icon.expanded {
+  transform: rotate(90deg);
 }
 
 .element-count {
-  font-size: 13px;
-  color: var(--color-text-secondary);
-  font-weight: normal;
-  opacity: 0.7;
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
 }
 
 .section-content {
-  padding: 20px;
-  background: var(--color-bg-main);
+  padding: 14px 14px 2px;
+  border-top: 1px solid var(--color-border);
+  animation: rise-in var(--dur-base) var(--ease-out) both;
 }
 
 .section-description {
-  margin: 0 0 16px 0;
-  font-size: 13px;
+  margin: 0 0 14px;
+  font-size: var(--text-sm);
   color: var(--color-text-secondary);
   line-height: 1.5;
 }
 
-/* Browser Styles */
-.browser-controls {
-  margin-bottom: 16px;
-}
-
-.search-box {
-  margin-bottom: 12px;
-}
-
-.search-input {
-  width: 100%;
-  padding: 10px 12px;
-  background: var(--color-bg-input);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  color: var(--color-text-primary);
-  font-size: 14px;
-  font-family: inherit;
-}
-
-.search-input:focus {
-  outline: none;
-  border-color: var(--color-primary);
-}
-
-.filter-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.filter-buttons {
-  display: flex;
-  gap: 8px;
-}
-
-.copy-notification {
-  padding: 6px 12px;
-  border-radius: 4px;
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  animation: slideIn 0.2s ease;
-}
-
-.copy-notification.success {
-  background: rgba(76, 175, 80, 0.15);
-  color: #4caf50;
-  border: 1px solid rgba(76, 175, 80, 0.3);
-}
-
-.copy-notification.error {
-  background: rgba(244, 67, 54, 0.15);
-  color: #f44336;
-  border: 1px solid rgba(244, 67, 54, 0.3);
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateX(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.filter-btn {
-  padding: 8px 16px;
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.filter-btn:hover {
-  background: var(--color-bg-hover);
-  border-color: var(--color-primary);
-}
-
-.filter-btn.active {
-  background: var(--color-primary);
-  color: white;
-  border-color: var(--color-primary);
-}
-
-.browser-results {
-  max-height: 400px;
-  overflow-y: auto;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: var(--color-bg-input);
-}
-
-.browser-loading,
-.browser-empty {
-  padding: 40px;
-  text-align: center;
-  color: var(--color-text-secondary);
-  font-size: 14px;
-}
-
-.element-list {
-  padding: 8px;
-}
-
-.element-item {
-  padding: 12px;
-  margin-bottom: 8px;
-  background: var(--color-bg-main);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  position: relative;
-}
-
-.element-item:hover {
-  background: var(--color-bg-hover);
-  border-color: var(--color-primary);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.element-item:active {
-  transform: translateY(0);
-}
-
-.element-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.element-icon {
-  font-size: 16px;
-}
-
-.element-label {
-  flex: 1;
-  font-weight: 500;
-  font-size: 14px;
-  color: var(--color-text-primary);
-}
-
-.element-type {
-  font-size: 11px;
-  padding: 2px 8px;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-secondary);
-  border-radius: 4px;
-  text-transform: uppercase;
-  font-weight: 600;
-}
-
-.element-iri {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
-  margin-bottom: 4px;
-  word-break: break-all;
-  opacity: 0.8;
-}
-
-.element-description {
-  font-size: 13px;
-  color: var(--color-text-secondary);
-  line-height: 1.4;
-  margin-bottom: 8px;
-}
-
-.element-meta {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.meta-tag {
-  font-size: 11px;
-  padding: 3px 8px;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-secondary);
-  border-radius: 3px;
-}
-
-.load-more {
-  padding: 12px;
-  text-align: center;
-  border-top: 1px solid var(--color-border);
-}
-
-/* Form Styles */
-.form-group {
-  margin-bottom: 20px;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-text-primary);
-}
-
-.checkbox-label {
-  display: flex !important;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-
-.checkbox-label input[type='checkbox'] {
-  margin: 0;
-  cursor: pointer;
-}
-
-.form-group input[type='number'],
-.form-group select {
-  width: 100%;
-  padding: 8px 12px;
-  background: var(--color-bg-input);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  color: var(--color-text-primary);
-  font-size: 14px;
-  font-family: inherit;
-}
-
-.form-group input[type='number']:focus,
-.form-group select:focus {
-  outline: none;
-  border-color: var(--color-primary);
-}
-
-.input-with-unit {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.input-with-unit input {
-  flex: 1;
-}
-
-.unit {
-  font-size: 13px;
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-}
-
-.help-text {
-  display: block;
-  margin-top: 6px;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  line-height: 1.4;
-}
-
+/* Cache status */
 .cache-status {
-  margin-top: 16px;
-  padding: 16px;
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
+  margin-bottom: 14px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
 }
 
 .cache-status h4 {
-  margin: 0 0 12px 0;
-  font-size: 14px;
+  margin: 0 0 8px;
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
 }
 
 .status-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px 16px;
   margin-bottom: 12px;
 }
 
 .status-item {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 13px;
+  flex-direction: column-reverse;
+  gap: 1px;
 }
 
 .status-label {
+  font-size: var(--text-xs);
   color: var(--color-text-secondary);
 }
 
 .status-value {
+  font-size: var(--text-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-primary);
-  font-weight: 500;
 }
 
 .no-cache-message {
-  padding: 16px;
   margin-bottom: 12px;
-  text-align: center;
+  font-size: var(--text-sm);
   color: var(--color-text-secondary);
-  font-size: 13px;
-  background: var(--color-bg-main);
-  border: 1px dashed var(--color-border);
-  border-radius: 4px;
 }
 
 .cache-actions {
   display: flex;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 6px;
 }
 
+.cache-actions .spinner {
+  width: 12px;
+  height: 12px;
+}
+
+/* Query editors */
 .query-group {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 
 .query-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  justify-content: space-between;
+  margin-bottom: 6px;
 }
 
 .query-header h4 {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: 500;
   color: var(--color-text-primary);
 }
 
 .query-actions {
   display: flex;
-  gap: 12px;
+  gap: 4px;
+}
+
+.query-actions .btn-link {
+  height: auto;
+  padding: 2px 4px;
 }
 
 .query-textarea {
+  display: block;
   width: 100%;
-  padding: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
   background: var(--color-bg-input);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
   color: var(--color-text-primary);
-  font-size: 13px;
-  font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
-  line-height: 1.5;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.55;
   resize: vertical;
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
 }
 
 .query-textarea:focus {
-  outline: none;
   border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-alpha);
 }
 
-.test-result {
-  margin-top: 8px;
-  padding: 8px 12px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 500;
+.query-group .test-result {
+  align-items: center;
+  margin-top: 6px;
+  animation: rise-in var(--dur-base) var(--ease-out) both;
 }
 
-.test-result.success {
-  background: rgba(76, 175, 80, 0.1);
-  color: #4caf50;
-  border: 1px solid rgba(76, 175, 80, 0.3);
+/* Element browser */
+.browser-controls {
+  margin-bottom: 10px;
 }
 
-.test-result.error {
-  background: rgba(244, 67, 54, 0.1);
-  color: #f44336;
-  border: 1px solid rgba(244, 67, 54, 0.3);
+.search-box {
+  margin-bottom: 8px;
 }
 
-.settings-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-  padding-top: 24px;
-}
-
-.btn-primary,
-.btn-secondary,
-.btn-link {
-  padding: 10px 20px;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.btn-small {
-  padding: 6px 12px;
-  font-size: 12px;
-}
-
-.btn-primary {
-  background: var(--color-primary);
-  color: white;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-secondary {
-  background: var(--color-bg-secondary);
+.search-input {
+  width: 100%;
+  height: var(--control-lg);
+  padding: 0 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-input);
   color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
+  font-size: var(--text-base);
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
 }
 
-.btn-secondary:hover {
-  background: var(--color-bg-hover);
+.search-input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-alpha);
 }
 
-.btn-secondary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--control-sm);
 }
 
-.btn-link {
+.filter-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--control-sm);
+  padding: 0 9px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
   background: transparent;
-  color: var(--color-primary);
-  padding: 4px 8px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
 }
 
-.btn-link:hover {
+.filter-btn:hover {
+  color: var(--color-text-primary);
   background: var(--color-bg-hover);
 }
 
-.btn-link:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.filter-btn.active {
+  background: var(--color-primary-alpha);
+  border-color: transparent;
+  color: var(--color-primary-text);
 }
 
-.save-message {
-  margin-top: 16px;
-  padding: 12px;
-  border-radius: 6px;
-  font-size: 14px;
+.filter-count {
+  opacity: 0.7;
+}
+
+.copy-notification {
+  font-size: var(--text-sm);
   font-weight: 500;
-  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: rise-in var(--dur-base) var(--ease-out) both;
 }
 
-.save-message.success {
-  background: rgba(76, 175, 80, 0.1);
-  color: #4caf50;
-  border: 1px solid rgba(76, 175, 80, 0.3);
+.copy-notification.success {
+  color: var(--color-success);
 }
 
-.save-message.error {
-  background: rgba(244, 67, 54, 0.1);
-  color: #f44336;
-  border: 1px solid rgba(244, 67, 54, 0.3);
+.copy-notification.error {
+  color: var(--color-error);
+}
+
+.browser-results {
+  max-height: 420px;
+  margin-bottom: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow-y: auto;
+}
+
+.browser-loading,
+.browser-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 16px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.element-item {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.element-item:last-child {
+  border-bottom: none;
+}
+
+.element-item:hover {
+  background: var(--color-bg-subtle);
+}
+
+.element-item:active {
+  background: var(--color-bg-hover);
+}
+
+.element-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.element-icon {
+  color: var(--color-text-tertiary);
+}
+
+.element-label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.element-type {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+
+.element-iri {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  word-break: break-all;
+}
+
+.element-description {
+  margin-top: 3px;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+}
+
+.element-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.meta-tag {
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-active);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+  border-top: 1px solid var(--color-border);
 }
 </style>

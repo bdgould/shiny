@@ -138,6 +138,14 @@ describe('MobiProvider', () => {
   })
 
   describe('execute', () => {
+    it('rejects without a result when the signal is already aborted', async () => {
+      onLogin()
+      await expect(
+        provider.execute(makeConfig(), 'SELECT * { ?s ?p ?o }', creds, AbortSignal.abort())
+      ).rejects.toThrow(/cancel/i)
+      expect(captured).toHaveLength(0)
+    })
+
     it('logs in with form credentials and sends the session cookie with the query', async () => {
       onLogin()
       onSparql(() =>

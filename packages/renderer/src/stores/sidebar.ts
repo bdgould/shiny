@@ -19,6 +19,10 @@ export const useSidebarStore = defineStore('sidebar', () => {
   // State
   const activePanel = ref<SidebarPanel>(loadActivePanel())
   const drawerWidth = ref(loadDrawerWidth())
+  // The panel the drawer reopens to when toggled back open
+  const lastPanel = ref<Exclude<SidebarPanel, null>>(activePanel.value ?? 'connection')
+  // Set when a shortcut asks for the AI chat input; the input clears it once focused
+  const aiInputFocusRequested = ref(false)
 
   // Computed
   const isDrawerOpen = computed(() => activePanel.value !== null)
@@ -31,13 +35,29 @@ export const useSidebarStore = defineStore('sidebar', () => {
     } else {
       // Clicking a different panel opens/switches to it
       activePanel.value = panel
+      if (panel) lastPanel.value = panel
     }
     saveActivePanel(activePanel.value)
   }
 
   function setActivePanel(panel: SidebarPanel) {
     activePanel.value = panel
+    if (panel) lastPanel.value = panel
     saveActivePanel(panel)
+  }
+
+  /** Close the drawer, or reopen it on the panel that was last showing. */
+  function toggleDrawer() {
+    setActivePanel(activePanel.value === null ? lastPanel.value : null)
+  }
+
+  function requestAIInputFocus() {
+    setActivePanel('ai')
+    aiInputFocusRequested.value = true
+  }
+
+  function clearAIInputFocusRequest() {
+    aiInputFocusRequested.value = false
   }
 
   function closeDrawer() {
@@ -105,6 +125,8 @@ export const useSidebarStore = defineStore('sidebar', () => {
     // State
     activePanel,
     drawerWidth,
+    lastPanel,
+    aiInputFocusRequested,
 
     // Computed
     isDrawerOpen,
@@ -112,6 +134,9 @@ export const useSidebarStore = defineStore('sidebar', () => {
     // Actions
     togglePanel,
     setActivePanel,
+    toggleDrawer,
+    requestAIInputFocus,
+    clearAIInputFocusRequest,
     closeDrawer,
     setDrawerWidth,
   }

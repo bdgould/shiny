@@ -63,55 +63,58 @@ const rows = computed(() => props.results.results.bindings)
 
 .results-table {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-
-.results-table thead {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background: var(--color-bg-header);
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-base);
 }
 
 .results-table th {
-  padding: 0.75rem 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 7px 14px;
+  background: var(--color-bg-main);
+  border-bottom: 1px solid var(--color-border-strong);
   text-align: left;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-text-primary);
-  border-bottom: 2px solid var(--color-border);
+  color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
+.results-table th::before {
+  content: '?';
+  color: var(--color-text-tertiary);
+}
+
 .results-table td {
-  padding: 0.75rem 1rem;
+  padding: 6px 14px;
   border-bottom: 1px solid var(--color-border);
   vertical-align: top;
+  line-height: 1.5;
+}
+
+.results-table tbody tr {
+  transition: background-color var(--dur-fast) ease;
 }
 
 .results-table tbody tr:hover {
-  background: var(--color-bg-hover);
-}
-
-.results-table tbody tr:nth-child(even) {
-  background: rgba(0, 0, 0, 0.02);
-}
-
-.results-table tbody tr:nth-child(even):hover {
-  background: var(--color-bg-hover);
+  background: var(--color-bg-subtle);
 }
 
 .table-footer {
-  padding: 0.75rem 1rem;
+  padding: 5px 14px;
   background: var(--color-bg-header);
   border-top: 1px solid var(--color-border);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
   text-align: right;
+  flex-shrink: 0;
 }
 
 .empty {
-  color: var(--color-text-secondary);
-  font-style: italic;
+  color: var(--color-text-tertiary);
 }
 </style>

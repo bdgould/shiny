@@ -95,7 +95,7 @@ describe('MainPane', () => {
     const w = mountPane()
     await w.find('.editor-controls .btn-primary').trigger('click')
     await flushPromises()
-    expect(execute).toHaveBeenCalledWith('SELECT * WHERE { ?s ?p ?o }', 'b1')
+    expect(execute).toHaveBeenCalledWith('SELECT * WHERE { ?s ?p ?o }', 'b1', expect.any(String))
     expect(w.find('.stub-results-view').exists()).toBe(true)
   })
 
@@ -112,21 +112,27 @@ describe('MainPane', () => {
     expect(w.find('.error').text()).toBe('Parse error at line 1')
   })
 
-  it('executes with Ctrl/Cmd+Enter and re-expands collapsed results', async () => {
+  it('offers Cancel only while a query runs, and cancelling keeps the previous view', async () => {
     const tabs = useTabsStore()
     tabs.createTab({ query: 'ASK {}', backendId: 'b1' })
-    execute.mockResolvedValue({ queryType: 'ASK', data: { head: {}, boolean: true } })
+    let resolve!: (value: unknown) => void
+    execute.mockReturnValue(new Promise((r) => (resolve = r)))
     const w = mountPane()
-    await w.find('button[title="Collapse results"]').trigger('click')
-    expect(w.find('.results-section').exists()).toBe(false)
-    expect(w.find('.results-collapsed').exists()).toBe(true)
+    expect(w.find('.btn-cancel').exists()).toBe(false)
 
-    window.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, metaKey: true })
-    )
+    await w.find('.btn-execute').trigger('click')
     await flushPromises()
-    expect(execute).toHaveBeenCalledTimes(1)
-    expect(w.find('.results-section').exists()).toBe(true)
+    expect(w.find('.btn-cancel').exists()).toBe(true)
+
+    await w.find('.btn-cancel').trigger('click')
+    await flushPromises()
+    expect(window.electronAPI.query.cancel).toHaveBeenCalledWith(execute.mock.calls[0][2])
+    expect(tabs.activeTab?.isExecuting).toBe(false)
+
+    // The late response is dropped
+    resolve({ queryType: 'ASK', data: { head: {}, boolean: true } })
+    await flushPromises()
+    expect(tabs.activeTab?.results).toBeNull()
   })
 
   it('collapses and expands the results panel, persisting the state', async () => {

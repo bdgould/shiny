@@ -1,10 +1,52 @@
 import { Menu, BrowserWindow, app, shell, dialog } from 'electron'
 
+/**
+ * Commands the renderer owns. Its own key handler runs them (ahead of Monaco),
+ * so a key press handled there never reaches these menu accelerators; the menu
+ * items make the shortcuts discoverable and clickable.
+ */
+export const MENU_COMMANDS = [
+  'openSettings',
+  'closeTab',
+  'nextTab',
+  'previousTab',
+  'toggleSidebar',
+  'showConnections',
+  'showHistory',
+  'focusAI',
+  'toggleResultsPane',
+  'runQuery',
+  'cancelQuery',
+] as const
+
+export type MenuCommand = (typeof MENU_COMMANDS)[number]
+
 export function createApplicationMenu(
   mainWindow: BrowserWindow,
   checkForUpdates?: () => Promise<void>
 ) {
   const isMac = process.platform === 'darwin'
+  // Reloading mid-session drops in-flight queries; keep it to development
+  const isDev = !app.isPackaged
+
+  const send = (command: MenuCommand) => mainWindow.webContents.send('menu:command', command)
+
+  const settingsItem: Electron.MenuItemConstructorOptions = {
+    label: 'Settings…',
+    accelerator: 'CmdOrCtrl+,',
+    click: () => send('openSettings'),
+  }
+
+  // Cmd/Ctrl+W closes a query tab; in the popped-out results window it closes that window
+  const closeTabItem: Electron.MenuItemConstructorOptions = {
+    label: 'Close Tab',
+    accelerator: 'CmdOrCtrl+W',
+    click: () => {
+      const focused = BrowserWindow.getFocusedWindow()
+      if (focused && focused !== mainWindow) focused.close()
+      else send('closeTab')
+    },
+  }
 
   // Custom About handler
   const showAboutDialog = async () => {
@@ -41,6 +83,8 @@ export function createApplicationMenu(
                 click: showAboutDialog,
               },
               ...updateItems,
+              { type: 'separator' as const },
+              settingsItem,
               { type: 'separator' as const },
               { role: 'services' as const },
               { type: 'separator' as const },
@@ -91,7 +135,15 @@ export function createApplicationMenu(
           },
         },
         { type: 'separator' as const },
-        isMac ? { role: 'close' as const } : { role: 'quit' as const },
+        closeTabItem,
+        ...(isMac
+          ? [{ role: 'close' as const, label: 'Close Window', accelerator: 'CmdOrCtrl+Shift+W' }]
+          : [
+              { type: 'separator' as const },
+              settingsItem,
+              { type: 'separator' as const },
+              { role: 'quit' as const },
+            ]),
       ],
     },
 
@@ -121,6 +173,53 @@ export function createApplicationMenu(
               { type: 'separator' as const },
               { role: 'selectAll' as const },
             ]),
+      ],
+    },
+
+    // View menu
+    {
+      label: 'View',
+      submenu: [
+        { label: 'Toggle Sidebar', accelerator: 'CmdOrCtrl+B', click: () => send('toggleSidebar') },
+        {
+          label: 'Connections',
+          accelerator: 'CmdOrCtrl+Shift+C',
+          click: () => send('showConnections'),
+        },
+        { label: 'History', accelerator: 'CmdOrCtrl+Shift+H', click: () => send('showHistory') },
+        { label: 'AI Assistant', accelerator: 'CmdOrCtrl+I', click: () => send('focusAI') },
+        { type: 'separator' as const },
+        {
+          label: 'Toggle Results Pane',
+          accelerator: 'CmdOrCtrl+J',
+          click: () => send('toggleResultsPane'),
+        },
+        {
+          label: 'Toggle Results Window',
+          accelerator: 'CmdOrCtrl+Shift+R',
+          click: () => {
+            mainWindow.webContents.send('menu:toggleResultsWindow')
+          },
+        },
+        { type: 'separator' as const },
+        { role: 'resetZoom' as const },
+        { role: 'zoomIn' as const },
+        { role: 'zoomOut' as const },
+        { type: 'separator' as const },
+        { role: 'togglefullscreen' as const },
+        { type: 'separator' as const },
+        // Force Reload is left out: its default Cmd/Ctrl+Shift+R belongs to the results window
+        ...(isDev ? [{ role: 'reload' as const }] : []),
+        { role: 'toggleDevTools' as const },
+      ],
+    },
+
+    // Query menu
+    {
+      label: 'Query',
+      submenu: [
+        { label: 'Run Query', accelerator: 'CmdOrCtrl+Enter', click: () => send('runQuery') },
+        { label: 'Cancel Query', accelerator: 'CmdOrCtrl+.', click: () => send('cancelQuery') },
         { type: 'separator' as const },
         {
           label: 'Format Query',
@@ -132,34 +231,17 @@ export function createApplicationMenu(
       ],
     },
 
-    // View menu
-    {
-      label: 'View',
-      submenu: [
-        { role: 'reload' as const },
-        { role: 'forceReload' as const },
-        { role: 'toggleDevTools' as const },
-        { type: 'separator' as const },
-        { role: 'resetZoom' as const },
-        { role: 'zoomIn' as const },
-        { role: 'zoomOut' as const },
-        { type: 'separator' as const },
-        {
-          label: 'Toggle Results Window',
-          accelerator: 'CmdOrCtrl+Shift+R',
-          click: () => {
-            mainWindow.webContents.send('menu:toggleResultsWindow')
-          },
-        },
-        { type: 'separator' as const },
-        { role: 'togglefullscreen' as const },
-      ],
-    },
-
     // Window menu
     {
       label: 'Window',
       submenu: [
+        { label: 'Show Next Tab', accelerator: 'Ctrl+Tab', click: () => send('nextTab') },
+        {
+          label: 'Show Previous Tab',
+          accelerator: 'Ctrl+Shift+Tab',
+          click: () => send('previousTab'),
+        },
+        { type: 'separator' as const },
         { role: 'minimize' as const },
         { role: 'zoom' as const },
         ...(isMac
@@ -169,7 +251,7 @@ export function createApplicationMenu(
               { type: 'separator' as const },
               { role: 'window' as const },
             ]
-          : [{ role: 'close' as const }]),
+          : [{ role: 'close' as const, accelerator: 'Ctrl+Shift+W' }]),
       ],
     },
 
