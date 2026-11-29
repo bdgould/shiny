@@ -1,6 +1,6 @@
 {
   "name": "@shiny/renderer",
-  "version": "0.1.21",
+  "version": "0.1.22",
   "description": "Shiny Vue 3 renderer process",
   "type": "module",
   "private": true,

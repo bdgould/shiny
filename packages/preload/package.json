@@ -1,6 +1,6 @@
 {
   "name": "@shiny/preload",
-  "version": "0.1.21",
+  "version": "0.1.22",
   "description": "Shiny Electron preload scripts",
   "main": "dist/index.js",
   "private": true,
