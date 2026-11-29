@@ -28,7 +28,8 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { ref, nextTick } from 'vue'
+import { ref, nextTick, onMounted, watch } from 'vue'
+import { useSidebarStore } from '@/stores/sidebar'
 
 defineProps<{
   disabled?: boolean
@@ -41,6 +42,20 @@ const emit = defineEmits<{
 
 const inputValue = ref('')
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
+const sidebarStore = useSidebarStore()
+
+// The AI shortcut asks for focus; the panel may still be animating in when it does
+function focusIfRequested() {
+  if (!sidebarStore.aiInputFocusRequested || !textareaRef.value) return
+  sidebarStore.clearAIInputFocusRequest()
+  textareaRef.value.focus()
+}
+
+onMounted(focusIfRequested)
+watch(
+  () => sidebarStore.aiInputFocusRequested,
+  () => void nextTick(focusIfRequested)
+)
 
 function handleKeydown(event: KeyboardEvent) {
   if (event.key === 'Enter' && !event.shiftKey) {

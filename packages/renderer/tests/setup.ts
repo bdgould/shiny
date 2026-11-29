@@ -109,6 +109,7 @@ class MockFileReader {
 ;(global as any).electronAPI = {
   query: {
     execute: vi.fn(),
+    cancel: vi.fn(async () => true),
   },
   backends: {
     getAll: vi.fn(),
@@ -136,6 +137,7 @@ class MockFileReader {
     onSaveResults: vi.fn(() => () => {}),
     onFormatQuery: vi.fn(() => () => {}),
     onToggleResultsWindow: vi.fn(() => () => {}),
+    onCommand: vi.fn(() => () => {}),
   },
   resultsWindow: {
     open: vi.fn(async () => true),

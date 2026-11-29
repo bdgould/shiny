@@ -4,6 +4,8 @@ import { setActivePinia, createPinia } from 'pinia'
 import AIChatMessages from '../sidebar/panels/ai/AIChatMessages.vue'
 import AIChatMessage from '../sidebar/panels/ai/AIChatMessage.vue'
 import ToolCallCard from '../sidebar/panels/ai/ToolCallCard.vue'
+import AIChatInput from '../sidebar/panels/ai/AIChatInput.vue'
+import { useSidebarStore } from '@/stores/sidebar'
 import { useTabsStore } from '@/stores/tabs'
 import { useConnectionStore } from '@/stores/connection'
 import type { ChatMessage, ToolCall } from '@/types/aiChat'
@@ -221,5 +223,24 @@ describe('ToolCallCard', () => {
 
     await w.setProps({ toolCall: tool({ status: 'weird' as never }) })
     expect(w.find('.status-badge').text()).toBe('weird')
+  })
+})
+
+describe('AIChatInput focus requests', () => {
+  it('takes focus when mounted with a pending request', () => {
+    useSidebarStore().requestAIInputFocus()
+    const w = mount(AIChatInput, { attachTo: document.body })
+    expect(document.activeElement).toBe(w.find('textarea').element)
+    expect(useSidebarStore().aiInputFocusRequested).toBe(false)
+    w.unmount()
+  })
+
+  it('takes focus when a request arrives while mounted', async () => {
+    const w = mount(AIChatInput, { attachTo: document.body })
+    expect(document.activeElement).not.toBe(w.find('textarea').element)
+    useSidebarStore().requestAIInputFocus()
+    await flushPromises()
+    expect(document.activeElement).toBe(w.find('textarea').element)
+    w.unmount()
   })
 })

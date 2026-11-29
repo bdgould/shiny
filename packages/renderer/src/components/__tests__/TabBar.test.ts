@@ -160,16 +160,6 @@ describe('TabBar', () => {
     expect(store.tabs.map((t) => t.name)).toEqual(['B'])
   })
 
-  it('closes the active tab with Ctrl/Cmd+W', async () => {
-    const store = useTabsStore()
-    store.createTab({ name: 'A' })
-    store.createTab({ name: 'B' })
-    mountBar()
-
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', ctrlKey: true, metaKey: true }))
-    expect(store.tabs.map((t) => t.name)).toEqual(['A'])
-  })
-
   it('creates a fresh tab when the last tab is closed', async () => {
     const store = useTabsStore()
     store.createTab({ name: 'Only' })

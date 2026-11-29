@@ -157,7 +157,8 @@ export interface TestQueryResult {
 
 export interface ElectronAPI {
   query: {
-    execute: (query: string, backendId: string) => Promise<QueryResult>
+    execute: (query: string, backendId: string, requestId?: string) => Promise<QueryResult>
+    cancel: (requestId: string) => Promise<boolean>
   }
   backends: {
     getAll: () => Promise<BackendConfig[]>
@@ -275,6 +276,7 @@ export interface ElectronAPI {
     onSaveResults: (callback: () => void) => () => void
     onFormatQuery: (callback: () => void) => () => void
     onToggleResultsWindow: (callback: () => void) => () => void
+    onCommand: (callback: (command: string) => void) => () => void
   }
   resultsWindow: {
     open: () => Promise<boolean>

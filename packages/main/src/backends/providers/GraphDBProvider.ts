@@ -207,7 +207,8 @@ export class GraphDBProvider extends BaseProvider {
   async execute(
     config: BackendConfig,
     query: string,
-    credentials?: BackendCredentials
+    credentials?: BackendCredentials,
+    signal?: AbortSignal
   ): Promise<QueryResult> {
     // Validate query size
     if (query.length > 100000) {
@@ -262,6 +263,7 @@ export class GraphDBProvider extends BaseProvider {
         timeout: (providerConfig.timeout || 30) * 1000,
         responseType: isRdfResponse ? 'text' : 'json',
         httpsAgent: this.createHttpsAgent(config),
+        signal,
       })
 
       console.log('[GraphDBProvider] Query executed successfully:', {

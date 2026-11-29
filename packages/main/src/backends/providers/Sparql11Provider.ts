@@ -19,7 +19,8 @@ export class Sparql11Provider extends BaseProvider {
   async execute(
     config: BackendConfig,
     query: string,
-    credentials?: BackendCredentials
+    credentials?: BackendCredentials,
+    signal?: AbortSignal
   ): Promise<QueryResult> {
     // Validate query size
     if (query.length > 100000) {
@@ -49,6 +50,7 @@ export class Sparql11Provider extends BaseProvider {
         // For RDF responses, get as text; for JSON responses, parse automatically
         responseType: isRdfResponse ? 'text' : 'json',
         httpsAgent: this.createHttpsAgent(config),
+        signal,
       })
 
       // Return structured response with metadata

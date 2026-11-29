@@ -4,6 +4,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 const ALLOWED_CHANNELS = {
   invoke: [
     'query:execute',
+    'query:cancel',
     'backends:getAll',
     'backends:create',
     'backends:update',
@@ -48,6 +49,7 @@ const ALLOWED_CHANNELS = {
     'menu:saveResults',
     'menu:formatQuery',
     'menu:toggleResultsWindow',
+    'menu:command',
     'cache:progress',
     'resultsWindow:state',
     'resultsWindow:closed',
@@ -273,7 +275,8 @@ export interface TestQueryResult {
 // Define the API that will be exposed to the renderer process
 export interface ElectronAPI {
   query: {
-    execute: (query: string, backendId: string) => Promise<QueryResult>
+    execute: (query: string, backendId: string, requestId?: string) => Promise<QueryResult>
+    cancel: (requestId: string) => Promise<boolean>
   }
   backends: {
     getAll: () => Promise<BackendConfig[]>
@@ -391,6 +394,7 @@ export interface ElectronAPI {
     onSaveResults: (callback: () => void) => () => void
     onFormatQuery: (callback: () => void) => () => void
     onToggleResultsWindow: (callback: () => void) => () => void
+    onCommand: (callback: (command: string) => void) => () => void
   }
   resultsWindow: {
     open: () => Promise<boolean>
@@ -416,12 +420,13 @@ export interface ElectronAPI {
 // Expose a limited, validated API to the renderer process
 contextBridge.exposeInMainWorld('electronAPI', {
   query: {
-    execute: (query: string, backendId: string) => {
+    execute: (query: string, backendId: string, requestId?: string) => {
       if (!validateChannel('query:execute', 'invoke')) {
         throw new Error('Unauthorized IPC channel')
       }
-      return ipcRenderer.invoke('query:execute', { query, backendId })
+      return ipcRenderer.invoke('query:execute', { query, backendId, requestId })
     },
+    cancel: (requestId: string) => invokeChecked<boolean>('query:cancel', { requestId }),
   },
   backends: {
     getAll: () => {
@@ -773,6 +778,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
         ipcRenderer.removeListener('menu:toggleResultsWindow', listener)
       }
     },
+    onCommand: (callback: (command: string) => void) =>
+      subscribe<[unknown]>('menu:command', (command) => {
+        if (typeof command === 'string') callback(command)
+      }),
   },
   resultsWindow: {
     open: () => invokeChecked<boolean>('resultsWindow:open'),

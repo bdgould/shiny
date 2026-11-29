@@ -57,6 +57,7 @@ import { useTabsStore } from './stores/tabs'
 import { useFileDragDrop } from './composables/useFileDragDrop'
 import { useResultsExport } from './composables/useResultsExport'
 import { useToast } from './composables/useToast'
+import { useAppShortcuts } from './composables/useAppShortcuts'
 import type { QueryFileData } from './types/electron'
 
 const connectionStore = useConnectionStore()
@@ -64,6 +65,9 @@ const tabsStore = useTabsStore()
 const { warning, error } = useToast()
 const { requestSave, selectFormat, closePicker, pickerFormats, isPickerOpen, pickerTitle } =
   useResultsExport()
+
+// Keyboard shortcuts and the native menu commands they share
+useAppShortcuts()
 
 // Drag and drop functionality
 const { isDragging, isLoading, handleDragEnter, handleDragLeave, handleDragOver, handleDrop } =

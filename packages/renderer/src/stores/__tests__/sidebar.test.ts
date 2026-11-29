@@ -164,4 +164,44 @@ describe('useSidebarStore', () => {
       expect(warn).toHaveBeenCalledTimes(3)
     })
   })
+
+  describe('toggleDrawer', () => {
+    it('opens on the connection panel by default and closes again', () => {
+      const store = useSidebarStore()
+      expect(store.activePanel).toBeNull()
+      store.toggleDrawer()
+      expect(store.activePanel).toBe('connection')
+      store.toggleDrawer()
+      expect(store.activePanel).toBeNull()
+    })
+
+    it('reopens on the panel that was last showing', () => {
+      const store = useSidebarStore()
+      store.togglePanel('history')
+      store.toggleDrawer()
+      expect(store.activePanel).toBeNull()
+      store.toggleDrawer()
+      expect(store.activePanel).toBe('history')
+
+      store.setActivePanel('settings')
+      store.closeDrawer()
+      store.toggleDrawer()
+      expect(store.activePanel).toBe('settings')
+    })
+
+    it('starts from the restored panel', () => {
+      localStorage.setItem(PANEL_KEY, 'ai')
+      const store = useSidebarStore()
+      expect(store.lastPanel).toBe('ai')
+    })
+  })
+
+  it('requests AI input focus by opening the AI panel', () => {
+    const store = useSidebarStore()
+    store.requestAIInputFocus()
+    expect(store.activePanel).toBe('ai')
+    expect(store.aiInputFocusRequested).toBe(true)
+    store.clearAIInputFocusRequest()
+    expect(store.aiInputFocusRequested).toBe(false)
+  })
 })

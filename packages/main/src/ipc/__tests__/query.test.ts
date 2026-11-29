@@ -92,7 +92,7 @@ describe('query:execute', () => {
 
     expect(result).toEqual({ data: 'result' })
     expect(getProvider).toHaveBeenCalledWith('sparql-1.1')
-    expect(provider.execute).toHaveBeenCalledWith(config, 'SELECT * {}', creds)
+    expect(provider.execute).toHaveBeenCalledWith(config, 'SELECT * {}', creds, undefined)
   })
 
   it('passes undefined credentials when none are stored', async () => {
@@ -100,7 +100,7 @@ describe('query:execute', () => {
     backendService.getCredentials.mockResolvedValue(null)
     provider.execute.mockResolvedValue({})
     await run(okEvent, { query: 'ASK {}', backendId: 'b1' })
-    expect(provider.execute).toHaveBeenCalledWith(config, 'ASK {}', undefined)
+    expect(provider.execute).toHaveBeenCalledWith(config, 'ASK {}', undefined, undefined)
   })
 
   it('wraps provider errors with cause', async () => {
@@ -120,5 +120,80 @@ describe('query:execute', () => {
     await expect(run(okEvent, { query: 'SELECT', backendId: 'b1' })).rejects.toThrow(
       'Query execution failed: Unknown error'
     )
+  })
+})
+
+describe('query:cancel', () => {
+  function cancel(event: any, args: any) {
+    return handlers.get('query:cancel')!(event, args)
+  }
+
+  const sender = (id: number) => ({ ...okEvent, sender: { id } })
+
+  beforeAll(async () => {
+    await import('../query.js')
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    backendService.getBackend.mockResolvedValue(config)
+    backendService.getCredentials.mockResolvedValue(null)
+  })
+
+  /** A provider call that settles only when its signal aborts. */
+  function hangUntilAborted() {
+    provider.execute.mockImplementation(
+      (_c: unknown, _q: unknown, _cr: unknown, signal?: AbortSignal) =>
+        new Promise((_resolve, reject) => {
+          signal?.addEventListener('abort', () => reject(new Error('canceled')))
+        })
+    )
+  }
+
+  it('rejects unauthorized senders', () => {
+    expect(() =>
+      cancel({ senderFrame: { url: 'https://evil.example' } }, { requestId: 'r1' })
+    ).toThrow('Unauthorized IPC sender')
+  })
+
+  it.each([undefined, '', 7, 'x'.repeat(129)])('rejects invalid request id %s', (requestId) => {
+    expect(() => cancel(okEvent, { requestId })).toThrow('Invalid request ID')
+  })
+
+  it('rejects an invalid request id on execute', async () => {
+    await expect(run(okEvent, { query: 'SELECT', backendId: 'b1', requestId: 5 })).rejects.toThrow(
+      'Invalid request ID'
+    )
+  })
+
+  it('aborts the matching in-flight query and forgets it', async () => {
+    hangUntilAborted()
+    const pending = run(sender(1), { query: 'SELECT', backendId: 'b1', requestId: 'r1' })
+    await vi.waitFor(() => expect(provider.execute).toHaveBeenCalled())
+    const signal = provider.execute.mock.calls[0][3] as AbortSignal
+    expect(signal.aborted).toBe(false)
+
+    expect(cancel(sender(1), { requestId: 'r1' })).toBe(true)
+    expect(signal.aborted).toBe(true)
+    await expect(pending).rejects.toThrow('canceled')
+    // Already gone
+    expect(cancel(sender(1), { requestId: 'r1' })).toBe(false)
+  })
+
+  it('only cancels requests from the same sender', async () => {
+    hangUntilAborted()
+    const pending = run(sender(1), { query: 'SELECT', backendId: 'b1', requestId: 'r2' })
+    await vi.waitFor(() => expect(provider.execute).toHaveBeenCalled())
+    expect(cancel(sender(2), { requestId: 'r2' })).toBe(false)
+    expect(cancel(sender(1), { requestId: 'r2' })).toBe(true)
+    await expect(pending).rejects.toThrow()
+  })
+
+  it('forgets a request once it finishes', async () => {
+    provider.execute.mockResolvedValue({ data: 1 })
+    await run(sender(1), { query: 'SELECT', backendId: 'b1', requestId: 'r3' })
+    expect(cancel(sender(1), { requestId: 'r3' })).toBe(false)
   })
 })

@@ -42,6 +42,18 @@
             <span>Execute</span>
             <span class="shortcut-hint">{{ shortcutHint }}</span>
           </button>
+          <Transition name="fade">
+            <button
+              v-if="queryStore.isExecuting"
+              class="btn-secondary btn-cancel"
+              title="Cancel the running query"
+              @click="cancelQuery"
+            >
+              <AppIcon name="close" :size="12" />
+              <span>Cancel</span>
+              <span class="shortcut-hint">{{ cancelHint }}</span>
+            </button>
+          </Transition>
         </div>
         <MonacoSparqlEditor />
       </template>
@@ -147,7 +159,8 @@ import { useQueryStore } from '@/stores/query'
 import { useTabsStore } from '@/stores/tabs'
 import { useConnectionStore } from '@/stores/connection'
 import { useResultsPaneStore } from '@/stores/resultsPane'
-import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
+import { isMacPlatform } from '@/composables/useKeyboardShortcuts'
+import { useAppCommands } from '@/composables/useAppShortcuts'
 import { useResultsExport } from '@/composables/useResultsExport'
 import { useResultsWindowSync } from '@/composables/useResultsWindowSync'
 import { useElapsedTime } from '@/composables/useElapsedTime'
@@ -198,18 +211,15 @@ function handleBackendChange() {
   // No need for additional persistence
 }
 
-// Register keyboard shortcut: Cmd+Enter (Mac) or Ctrl+Enter (Win/Linux)
-useKeyboardShortcuts([
-  {
-    key: 'Enter',
-    ctrlOrCmd: true,
-    callback: executeQuery,
-  },
-])
+// Cmd/Ctrl+Enter and Cmd/Ctrl+. are registered with the other app shortcuts (useAppShortcuts)
+const isMac = isMacPlatform()
+const shortcutHint = isMac ? '⌘↩' : 'Ctrl+↵'
+const cancelHint = isMac ? '⌘.' : 'Ctrl+.'
+const appCommands = useAppCommands()
 
-// Platform detection for keyboard shortcut hint
-const isMac = ref(navigator.platform.toUpperCase().indexOf('MAC') >= 0)
-const shortcutHint = computed(() => (isMac.value ? '⌘↩' : 'Ctrl+↵'))
+function cancelQuery() {
+  appCommands.run('cancelQuery')
+}
 
 // Results panel state lives in the resultsPane store so it persists and can be
 // shared with the popped-out results window
@@ -354,6 +364,12 @@ onUnmounted(() => {
 
 .execute-glyph {
   fill: currentColor;
+}
+
+.btn-cancel {
+  height: var(--control-md);
+  padding: 0 10px 0 8px;
+  font-size: var(--text-sm);
 }
 
 .shortcut-hint {

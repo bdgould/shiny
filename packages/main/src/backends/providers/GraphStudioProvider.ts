@@ -79,7 +79,8 @@ export class GraphStudioProvider extends BaseProvider {
   async execute(
     config: BackendConfig,
     query: string,
-    credentials?: BackendCredentials
+    credentials?: BackendCredentials,
+    signal?: AbortSignal
   ): Promise<QueryResult> {
     // Validate query size
     if (query.length > 100000) {
@@ -150,6 +151,7 @@ export class GraphStudioProvider extends BaseProvider {
           timeout: 30000, // 30 second timeout
           responseType: isRdfResponse ? 'text' : 'json',
           httpsAgent: this.createHttpsAgent(config),
+          signal,
         })
       } else {
         // No layer filtering - query all layers
@@ -172,6 +174,7 @@ export class GraphStudioProvider extends BaseProvider {
           timeout: 30000, // 30 second timeout
           responseType: isRdfResponse ? 'text' : 'json',
           httpsAgent: this.createHttpsAgent(config),
+          signal,
         })
       }
 

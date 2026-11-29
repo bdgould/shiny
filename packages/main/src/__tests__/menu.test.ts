@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
     setApplicationMenu: vi.fn(),
   },
   BrowserWindow: { getFocusedWindow: vi.fn() },
-  app: { name: 'Shiny', getVersion: () => '1.2.3' },
+  app: { name: 'Shiny', getVersion: () => '1.2.3', isPackaged: false },
   shell: { openExternal: vi.fn().mockResolvedValue(undefined) },
   dialog: { showMessageBox: vi.fn() },
   platform: 'darwin' as string,
@@ -22,7 +22,17 @@ vi.mock('electron', () => ({
 
 import { createApplicationMenu } from '../menu'
 
-type Item = { label?: string; role?: string; submenu?: Item[]; click?: () => unknown }
+type Item = {
+  label?: string
+  role?: string
+  accelerator?: string
+  submenu?: Item[]
+  click?: () => unknown
+}
+
+function allItems(items: Item[]): Item[] {
+  return items.flatMap((item) => [item, ...allItems(item.submenu ?? [])])
+}
 
 function buildMenu(checkForUpdates?: () => Promise<void>) {
   const mainWindow = { webContents: { send: vi.fn() } }
@@ -102,5 +112,60 @@ describe('createApplicationMenu', () => {
     expect(check).toHaveBeenCalledTimes(1)
     await click(template, 'Learn More')
     expect(mocks.shell.openExternal).toHaveBeenCalledWith('https://github.com/bdgould/shiny')
+  })
+
+  it('routes renderer-owned commands over menu:command', () => {
+    const { mainWindow, template } = buildMenu()
+    for (const [label, command] of [
+      ['Settings…', 'openSettings'],
+      ['Toggle Sidebar', 'toggleSidebar'],
+      ['Connections', 'showConnections'],
+      ['History', 'showHistory'],
+      ['AI Assistant', 'focusAI'],
+      ['Toggle Results Pane', 'toggleResultsPane'],
+      ['Run Query', 'runQuery'],
+      ['Cancel Query', 'cancelQuery'],
+      ['Show Next Tab', 'nextTab'],
+      ['Show Previous Tab', 'previousTab'],
+      ['Close Tab', 'closeTab'],
+    ]) {
+      click(template, label)
+      expect(mainWindow.webContents.send).toHaveBeenLastCalledWith('menu:command', command)
+    }
+  })
+
+  it('closes the focused secondary window instead of a tab', () => {
+    const { mainWindow, template } = buildMenu()
+    const results = { close: vi.fn() }
+    mocks.BrowserWindow.getFocusedWindow.mockReturnValue(results)
+    click(template, 'Close Tab')
+    expect(results.close).toHaveBeenCalledTimes(1)
+    expect(mainWindow.webContents.send).not.toHaveBeenCalled()
+
+    mocks.BrowserWindow.getFocusedWindow.mockReturnValue(mainWindow)
+    click(template, 'Close Tab')
+    expect(mainWindow.webContents.send).toHaveBeenCalledWith('menu:command', 'closeTab')
+  })
+
+  it('never gives two items the same accelerator', () => {
+    const accelerators = allItems(buildMenu().template)
+      .map((item) => item.accelerator)
+      .filter(Boolean)
+    expect(new Set(accelerators).size).toBe(accelerators.length)
+    // Force Reload's default Cmd/Ctrl+Shift+R would shadow Toggle Results Window
+    const roles = allItems(buildMenu().template).map((item) => item.role)
+    expect(roles).not.toContain('forceReload')
+  })
+
+  it('offers Reload only in development builds', () => {
+    const roles = () => allItems(buildMenu().template).map((item) => item.role)
+    expect(roles()).toContain('reload')
+    mocks.app.isPackaged = true
+    try {
+      expect(roles()).not.toContain('reload')
+      expect(roles()).toContain('toggleDevTools')
+    } finally {
+      mocks.app.isPackaged = false
+    }
   })
 })

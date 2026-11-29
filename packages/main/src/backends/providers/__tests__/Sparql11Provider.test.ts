@@ -75,6 +75,12 @@ describe('Sparql11Provider', () => {
   })
 
   describe('execute', () => {
+    it('rejects without a result when the signal is already aborted', async () => {
+      await expect(
+        provider.execute(makeConfig(), 'SELECT * { ?s ?p ?o }', undefined, AbortSignal.abort())
+      ).rejects.toThrow(/cancel/i)
+    })
+
     it('POSTs a SELECT query and returns parsed JSON results', async () => {
       respondWith(() =>
         HttpResponse.json(selectResult, {

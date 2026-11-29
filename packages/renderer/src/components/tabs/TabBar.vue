@@ -46,7 +46,7 @@
 import { nextTick, ref, watch } from 'vue'
 import { useTabsStore } from '@/stores/tabs'
 import type { Tab } from '@/stores/tabs'
-import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
+import { closeTabWithConfirm } from '@/composables/useAppShortcuts'
 import SettingsIcon from '@/components/sidebar/icons/SettingsIcon.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
@@ -63,34 +63,13 @@ watch(
   }
 )
 
-// Register keyboard shortcut: Cmd+W (Mac) or Ctrl+W (Win/Linux) to close active tab
-useKeyboardShortcuts([
-  {
-    key: 'w',
-    ctrlOrCmd: true,
-    callback: () => {
-      const activeTabId = tabsStore.activeTabId
-      if (activeTabId) {
-        handleCloseTab(activeTabId)
-      }
-    },
-  },
-])
-
 function handleMiddleClick(tabId: string) {
   handleCloseTab(tabId)
 }
 
-async function handleCloseTab(tabId: string) {
-  const tab = tabsStore.getTab(tabId)
-  if (!tab) return
-
-  if (tab.isDirty) {
-    const confirmed = confirm(`"${tab.name}" has unsaved changes. Do you want to close it anyway?`)
-    if (!confirmed) return
-  }
-
-  tabsStore.closeTab(tabId)
+// Cmd/Ctrl+W lives with the other app shortcuts in useAppShortcuts
+function handleCloseTab(tabId: string) {
+  closeTabWithConfirm(tabId)
 }
 
 function getTabTooltip(tab: Tab): string {

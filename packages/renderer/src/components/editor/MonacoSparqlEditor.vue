@@ -10,7 +10,6 @@ import { ref, onMounted, onUnmounted, watch } from 'vue'
 import 'monaco-editor/features/register.all'
 import * as monaco from 'monaco-editor/editor/editor.api'
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
-import { useQueryStore } from '@/stores/query'
 import { useTabsStore } from '@/stores/tabs'
 import {
   getCacheSettings,
@@ -35,7 +34,6 @@ self.MonacoEnvironment = {
 }
 
 const editorContainer = ref<HTMLElement | null>(null)
-const queryStore = useQueryStore()
 const tabsStore = useTabsStore()
 
 let editor: monaco.editor.IStandaloneCodeEditor | null = null
@@ -617,10 +615,7 @@ onMounted(() => {
     }
   })
 
-  // Register keyboard shortcut: Cmd+Enter (Mac) or Ctrl+Enter (Win/Linux) to execute query
-  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
-    queryStore.executeQuery()
-  })
+  // Cmd/Ctrl+Enter runs the query from useAppShortcuts, which sees the key before Monaco does
 
   // Register keyboard shortcut: Cmd+S (Mac) or Ctrl+S (Win/Linux) to save query
   editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, async () => {

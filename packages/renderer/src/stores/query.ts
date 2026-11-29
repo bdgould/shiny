@@ -51,6 +51,15 @@ export const useQueryStore = defineStore('query', () => {
   const currentConstructView = ref<ConstructView>(getViewPreference('construct'))
   const currentAskView = ref<AskView>(getViewPreference('ask'))
 
+  // The request each tab is waiting on. A response whose request is no longer
+  // current (cancelled, or superseded by a re-run) is dropped.
+  const inFlight = new Map<string, string>()
+  let requestSeq = 0
+
+  function cancelRequest(requestId: string) {
+    void window.electronAPI.query.cancel(requestId).catch(() => undefined)
+  }
+
   async function executeQuery() {
     const activeTab = tabsStore.activeTab
     if (!activeTab) {
@@ -74,13 +83,25 @@ export const useQueryStore = defineStore('query', () => {
     const backend = connectionStore.backends.find((b: any) => b.id === activeTab.backendId)
     const backendName = backend?.name || 'Unknown'
 
-    tabsStore.setTabExecuting(activeTab.id, true)
+    const tabId = activeTab.id
+    const superseded = inFlight.get(tabId)
+    if (superseded) cancelRequest(superseded)
+    const requestId = `q${Date.now().toString(36)}-${++requestSeq}`
+    inFlight.set(tabId, requestId)
+    const isCurrent = () => inFlight.get(tabId) === requestId
+
+    tabsStore.setTabExecuting(tabId, true)
     const startTime = Date.now()
     const executedQuery = activeTab.query
 
     try {
       // Use the Electron API to execute the query with selected backend
-      const response = await window.electronAPI.query.execute(executedQuery, activeTab.backendId)
+      const response = await window.electronAPI.query.execute(
+        executedQuery,
+        activeTab.backendId,
+        requestId
+      )
+      if (!isCurrent()) return
       const duration = Date.now() - startTime
 
       tabsStore.setTabResults(
@@ -113,6 +134,7 @@ export const useQueryStore = defineStore('query', () => {
         error: null,
       })
     } catch (err: any) {
+      if (!isCurrent()) return
       const errorMessage = err.message || 'Failed to execute query'
       const duration = Date.now() - startTime
 
@@ -132,8 +154,25 @@ export const useQueryStore = defineStore('query', () => {
         error: errorMessage,
       })
     } finally {
-      tabsStore.setTabExecuting(activeTab.id, false)
+      if (isCurrent()) {
+        inFlight.delete(tabId)
+        tabsStore.setTabExecuting(tabId, false)
+      }
     }
+  }
+
+  /**
+   * Stop waiting for a tab's running query and abort its request. The tab
+   * keeps whatever it showed before the run. Returns false if nothing was running.
+   */
+  function cancelQuery(tabId: string | null = tabsStore.activeTabId): boolean {
+    if (!tabId) return false
+    const requestId = inFlight.get(tabId)
+    if (!requestId) return false
+    inFlight.delete(tabId)
+    tabsStore.setTabExecuting(tabId, false)
+    cancelRequest(requestId)
+    return true
   }
 
   function setQuery(query: string) {
@@ -179,6 +218,7 @@ export const useQueryStore = defineStore('query', () => {
     currentAskView,
     selectedBackend,
     executeQuery,
+    cancelQuery,
     setQuery,
     setSelectView,
     setConstructView,
