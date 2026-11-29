@@ -1,6 +1,10 @@
 <template>
   <main class="main-pane">
-    <div class="editor-section" :style="{ height: isSettingsTab ? '100%' : editorHeight }">
+    <div
+      class="editor-section"
+      :class="{ resizing: isResizing }"
+      :style="{ height: isSettingsTab ? '100%' : editorHeight }"
+    >
       <TabBar />
 
       <!-- Settings view for settings tabs -->
@@ -27,8 +31,16 @@
               {{ backend.name }}
             </option>
           </select>
-          <button class="btn-primary" :disabled="!activeTabBackend" @click="executeQuery">
-            Execute <span class="shortcut-hint">{{ shortcutHint }}</span>
+          <button
+            class="btn-primary btn-execute"
+            :class="{ running: queryStore.isExecuting }"
+            :disabled="!activeTabBackend"
+            @click="executeQuery"
+          >
+            <span v-if="queryStore.isExecuting" class="spinner"></span>
+            <AppIcon v-else name="play" :size="12" class="execute-glyph" />
+            <span>Execute</span>
+            <span class="shortcut-hint">{{ shortcutHint }}</span>
           </button>
         </div>
         <MonacoSparqlEditor />
@@ -39,6 +51,7 @@
     <template v-if="!isSettingsTab">
       <!-- Popped out: results live in their own window; closing it brings them back here -->
       <div v-if="isPoppedOut" class="results-popped-out">
+        <AppIcon name="pop-out" :size="13" />
         <span>Results are open in a separate window</span>
         <button class="btn-link btn-pop-in" title="Pop results back in" @click="popIn">
           Pop back in
@@ -54,69 +67,76 @@
         <div class="resizer-line"></div>
       </div>
 
-      <div
-        v-if="!isPoppedOut && !isResultsCollapsed"
-        class="results-section"
-        :style="{ height: resultsHeight }"
-      >
-        <div class="results-header">
-          <h3>Results</h3>
-          <div class="results-actions">
-            <button
-              class="btn-icon"
-              title="Save results…"
-              :disabled="!canSaveResults()"
-              @click="requestSave"
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M8 1v8.6l2.8-2.8 1 1L8 11.6 4.2 7.8l1-1L8 9.6V1z" />
-                <path d="M2 11h1.5v2.5h9V11H14v4H2z" />
-              </svg>
-            </button>
-            <button
-              class="btn-icon"
-              title="Copy results…"
-              :disabled="!canSaveResults()"
-              @click="requestCopy"
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M5 2h8v9h-1.5V3.5H5z" />
-                <path d="M3 5h8v9H3zm1.5 1.5v6h5v-6z" />
-              </svg>
-            </button>
-            <button class="btn-icon" title="Pop out results" @click="popOut">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M9 2h5v5h-1.5V4.6L7.6 9.5 6.5 8.4l4.9-4.9H9z" />
-                <path d="M3.5 4.5H7V6H5v5h5V9h1.5v3.5h-8z" />
-              </svg>
-            </button>
-            <button class="btn-icon" title="Collapse results" @click="toggleResultsCollapse">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M8 11L3 6h10l-5 5z" />
-              </svg>
-            </button>
-          </div>
-        </div>
-        <div class="results-content">
-          <div v-if="queryStore.isExecuting" class="loading">Executing query...</div>
-          <div v-else-if="queryStore.error" class="error">
-            {{ queryStore.error }}
-          </div>
-          <div v-else-if="queryStore.results" class="results">
-            <ResultsView :results="queryStore.results" :query-type="queryStore.queryType" />
-          </div>
-          <div v-else class="empty">No results yet. Write a query and click Execute.</div>
-        </div>
-      </div>
-
-      <div v-else-if="!isPoppedOut" class="results-collapsed">
+      <div v-if="!isPoppedOut && isResultsCollapsed" class="results-collapsed">
         <button class="btn-expand" title="Expand results" @click="toggleResultsCollapse">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M8 5l5 5H3l5-5z" />
-          </svg>
+          <AppIcon name="chevron-up" :size="14" />
           <span>Results</span>
+          <span v-if="queryStore.isExecuting" class="spinner"></span>
         </button>
       </div>
+
+      <!-- While collapsing, the pane stays mounted and is covered as the split closes -->
+      <Transition name="pane" :duration="{ enter: 0, leave: PANE_LEAVE_MS }">
+        <div
+          v-if="!isPoppedOut && !isResultsCollapsed"
+          class="results-section"
+          :style="{ height: resultsHeight }"
+        >
+          <div class="results-header">
+            <div class="results-title">
+              <h3>Results</h3>
+              <Transition name="fade">
+                <span v-if="queryStore.isExecuting" class="run-status tabular">
+                  Running {{ elapsed }}
+                </span>
+              </Transition>
+            </div>
+            <div class="results-actions">
+              <button
+                class="btn-icon"
+                title="Save results…"
+                aria-label="Save results"
+                :disabled="!canSaveResults()"
+                @click="requestSave"
+              >
+                <AppIcon name="download" :size="15" />
+              </button>
+              <button
+                class="btn-icon"
+                title="Copy results…"
+                aria-label="Copy results"
+                :disabled="!canSaveResults()"
+                @click="requestCopy"
+              >
+                <AppIcon name="copy" :size="15" />
+              </button>
+              <button
+                class="btn-icon"
+                title="Pop out results"
+                aria-label="Pop out results"
+                @click="popOut"
+              >
+                <AppIcon name="pop-out" :size="15" />
+              </button>
+              <button
+                class="btn-icon"
+                title="Collapse results"
+                aria-label="Collapse results"
+                @click="toggleResultsCollapse"
+              >
+                <AppIcon name="chevron-down" :size="16" />
+              </button>
+            </div>
+          </div>
+          <ResultsBody
+            :is-executing="queryStore.isExecuting"
+            :error="queryStore.error"
+            :results="queryStore.results"
+            :query-type="queryStore.queryType"
+            empty-hint="Write a query and click Execute."
+          />
+        </div>
+      </Transition>
     </template>
   </main>
 </template>
@@ -130,9 +150,11 @@ import { useResultsPaneStore } from '@/stores/resultsPane'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import { useResultsExport } from '@/composables/useResultsExport'
 import { useResultsWindowSync } from '@/composables/useResultsWindowSync'
+import { useElapsedTime } from '@/composables/useElapsedTime'
 import TabBar from '@/components/tabs/TabBar.vue'
 import MonacoSparqlEditor from '@/components/editor/MonacoSparqlEditor.vue'
-import ResultsView from '@/components/results/ResultsView.vue'
+import ResultsBody from '@/components/results/ResultsBody.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import QuerySettingsView from '@/components/settings/QuerySettingsView.vue'
 import AISettingsView from '@/components/settings/AISettingsView.vue'
 import CacheSettingsView from '@/components/settings/CacheSettingsView.vue'
@@ -145,7 +167,10 @@ const connectionStore = useConnectionStore()
 const resultsPane = useResultsPaneStore()
 const { canSaveResults, requestSave, requestCopy } = useResultsExport()
 const resultsWindow = useResultsWindowSync()
+// Matches --dur-layout: how long the leaving pane is kept while the split closes
+const PANE_LEAVE_MS = 260
 const isPoppedOut = computed(() => resultsPane.isPoppedOut)
+const elapsed = useElapsedTime(computed(() => queryStore.isExecuting))
 
 function popOut() {
   void resultsWindow.popOut()
@@ -251,17 +276,26 @@ onUnmounted(() => {
 <style scoped>
 .main-pane {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   position: relative;
+  background: var(--color-bg-main);
 }
 
+/* The split animates when results collapse, expand or pop out, never while dragging */
 .editor-section {
   display: flex;
   flex-direction: column;
   min-height: 200px;
+  flex-shrink: 0;
   overflow: hidden;
+  transition: height var(--dur-layout) var(--ease-out);
+}
+
+.editor-section.resizing {
+  transition: none;
 }
 
 .results-section {
@@ -269,248 +303,182 @@ onUnmounted(() => {
   flex-direction: column;
   min-height: 100px;
   overflow: hidden;
-}
-
-/* Resizer */
-.resizer {
-  height: 6px;
-  background: var(--color-border);
-  cursor: ns-resize;
-  position: relative;
   flex-shrink: 0;
-  transition: background 0.2s;
 }
 
-.resizer:hover,
-.resizer.resizing {
-  background: var(--color-primary);
+/* Toolbar above the editor */
+.editor-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px;
+  background: var(--color-bg-main);
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.backend-select {
+  height: var(--control-md);
+  min-width: 180px;
+  max-width: 320px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-input);
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
+}
+
+.backend-select:hover {
+  border-color: var(--color-text-tertiary);
+}
+
+.backend-select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-alpha);
+}
+
+.btn-execute {
+  height: var(--control-md);
+  padding: 0 10px 0 9px;
+  font-size: var(--text-sm);
+}
+
+.btn-execute .spinner {
+  width: 12px;
+  height: 12px;
+}
+
+.execute-glyph {
+  fill: currentColor;
+}
+
+.shortcut-hint {
+  margin-left: 2px;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+/* Divider between editor and results: a hairline with a generous grab area */
+.resizer {
+  position: relative;
+  height: 6px;
+  flex-shrink: 0;
+  cursor: ns-resize;
+  background: var(--color-bg-header);
+  border-top: 1px solid var(--color-border);
 }
 
 .resizer-line {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 40px;
-  height: 2px;
-  background: var(--color-text-secondary);
-  border-radius: 1px;
-  opacity: 0.5;
+  top: -2px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--color-primary);
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
 }
 
-.resizer:hover .resizer-line,
+.resizer:hover .resizer-line {
+  opacity: 1;
+  transition-delay: 120ms;
+}
+
 .resizer.resizing .resizer-line {
   opacity: 1;
-  background: white;
 }
 
-/* Popped-out placeholder bar */
-.results-popped-out {
-  height: 32px;
+.results-header {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
+  height: 34px;
+  padding: 0 8px 0 14px;
   background: var(--color-bg-header);
-  border-top: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
-  font-size: 0.875rem;
+  border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
 }
 
-.btn-link {
-  padding: 0.25rem 0.5rem;
-  background: transparent;
-  color: var(--color-primary);
-  border: none;
-  border-radius: 4px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
+.results-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
 }
 
-.btn-link:hover {
-  background: var(--color-bg-main);
-  text-decoration: underline;
+.results-header h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
 }
 
-/* Collapsed results bar */
+.run-status {
+  font-size: var(--text-sm);
+  color: var(--color-primary-text);
+}
+
+.results-actions {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+
+/* Collapsing pane: no longer interactive while the split covers it */
+.pane-leave-active {
+  pointer-events: none;
+}
+
+.results-collapsed,
+.resizer {
+  animation: fade-in var(--dur-base) ease both;
+}
+
+/* Collapsed and popped-out bars */
+.results-popped-out,
 .results-collapsed {
   height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   background: var(--color-bg-header);
   border-top: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
   flex-shrink: 0;
 }
 
 .btn-expand {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.75rem;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
   background: transparent;
   color: var(--color-text-secondary);
   border: none;
-  border-radius: 4px;
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition: all 0.2s;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
 }
 
 .btn-expand:hover {
-  background: var(--color-bg-main);
+  background: var(--color-bg-hover);
   color: var(--color-text-primary);
 }
 
-.btn-expand svg {
-  transition: transform 0.2s;
-}
-
-.editor-header,
-.results-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem 1rem;
-  background: var(--color-bg-header);
-  border-bottom: 1px solid var(--color-border);
-  flex-shrink: 0;
-}
-
-.editor-header h3,
-.results-header h3 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.results-actions {
-  display: flex;
-  gap: 0.25rem;
-  align-items: center;
-}
-
-.execution-controls,
-.editor-controls {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.editor-controls {
-  padding: 0.5rem 1rem;
-  background: var(--color-bg-header);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.backend-select {
-  padding: 6px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--color-bg-input);
-  color: var(--color-text-primary);
-  font-size: 13px;
-  font-family: inherit;
-  cursor: pointer;
-  transition: border-color 0.15s ease;
-  min-width: 180px;
-}
-
-.backend-select:focus {
-  outline: none;
-  border-color: var(--color-primary);
-}
-
-.backend-select:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn-primary {
-  padding: 0.5rem 1rem;
-  background: var(--color-primary);
-  color: white;
-  border: none;
-  border-radius: 4px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.btn-primary:hover {
-  background: var(--color-primary-hover);
-}
-
-.btn-primary:active {
-  transform: translateY(1px);
-}
-
-.shortcut-hint {
-  opacity: 0.7;
-  font-size: 0.75rem;
-  margin-left: 0.5rem;
-  font-weight: 400;
-}
-
-.btn-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.25rem;
-  background: transparent;
-  color: var(--color-text-secondary);
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-icon:hover:not(:disabled) {
-  background: var(--color-bg-main);
-  color: var(--color-text-primary);
-}
-
-.btn-icon:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.results-content {
-  flex: 1;
-  overflow: auto;
-  padding: 1rem;
-  background: var(--color-bg-main);
-  min-height: 0;
-}
-
-.loading,
-.error,
-.empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: var(--color-text-secondary);
-}
-
-.error {
-  color: var(--color-error);
-}
-
-.results pre {
-  margin: 0;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  color: var(--color-text-primary);
-}
-
-/* Prevent text selection during resize */
-.resizing {
-  user-select: none;
+.btn-expand .spinner {
+  width: 11px;
+  height: 11px;
+  color: var(--color-primary-text);
 }
 </style>

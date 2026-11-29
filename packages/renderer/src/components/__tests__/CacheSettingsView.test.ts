@@ -178,9 +178,9 @@ describe('CacheSettingsView - backend configuration', () => {
     expect((w.find('#cache-ttl').element as HTMLInputElement).value).toBe('12')
     expect((w.find('#max-elements').element as HTMLInputElement).value).toBe('2000')
     const status = w.find('.status-grid').text()
-    expect(status).toContain('Classes:2')
-    expect(status).toContain('Last Updated:2 hours ago')
-    expect(w.text()).toContain('(4 total)')
+    expect(status).toContain('Classes2')
+    expect(status).toContain('Last Updated2 hours ago')
+    expect(w.text()).toContain('4 total')
     expect(cacheStore.searchElements).toHaveBeenCalledWith('a', {
       query: '',
       types: ['class', 'property', 'individual'],
@@ -337,17 +337,17 @@ describe('CacheSettingsView - SPARQL queries', () => {
     await testButtons()[0].trigger('click')
     await flushPromises()
     expect(api.testQuery).toHaveBeenCalledWith('a', 'SELECT C')
-    expect(w.findAll('.test-result')[0].text()).toBe('✓ Valid (12 results)')
+    expect(w.findAll('.test-result')[0].text()).toBe('Valid (12 results)')
 
     api.testQuery.mockResolvedValueOnce({ valid: false, error: 'Parse error' })
     await testButtons()[1].trigger('click')
     await flushPromises()
-    expect(w.text()).toContain('✗ Parse error')
+    expect(w.text()).toContain('Parse error')
 
     api.testQuery.mockRejectedValueOnce(new Error('IPC failed'))
     await testButtons()[2].trigger('click')
     await flushPromises()
-    expect(w.text()).toContain('✗ IPC failed')
+    expect(w.text()).toContain('IPC failed')
   })
 
   it('edits and resets queries to defaults', async () => {
@@ -393,7 +393,7 @@ describe('CacheSettingsView - element browser', () => {
     expect(items[2].text()).toContain('domain: 1')
     expect(items[3].text()).toContain('types: 1')
     const filters = w.findAll('.filter-btn').map((b) => b.text())
-    expect(filters).toEqual(['📦 Classes (2)', '🔗 Properties (1)', '🎯 Individuals (1)'])
+    expect(filters).toEqual(['Classes 2', 'Properties 1', 'Individuals 1'])
     expect(w.find('.load-more').exists()).toBe(false)
   })
 
@@ -402,7 +402,7 @@ describe('CacheSettingsView - element browser', () => {
     await w.findAll('.element-item')[0].trigger('click')
     await flushPromises()
     expect(writeText).toHaveBeenCalledWith('http://ex.org/Person')
-    expect(w.find('.copy-notification').text()).toBe('✓ Copied: Person')
+    expect(w.find('.copy-notification').text()).toBe('Copied: Person')
     vi.advanceTimersByTime(3000)
     await flushPromises()
     expect(w.find('.copy-notification').exists()).toBe(false)
@@ -410,7 +410,7 @@ describe('CacheSettingsView - element browser', () => {
     writeText.mockRejectedValueOnce(new Error('denied'))
     await w.findAll('.element-item')[1].trigger('click')
     await flushPromises()
-    expect(w.find('.copy-notification').text()).toBe('✗ Failed to copy')
+    expect(w.find('.copy-notification').text()).toBe('Failed to copy')
     expect(w.find('.copy-notification').classes()).toContain('error')
     vi.advanceTimersByTime(3000)
     await flushPromises()
@@ -495,11 +495,11 @@ describe('CacheSettingsView - element browser', () => {
     for (const [ts, label] of cases) {
       cacheStore.getCache.mockResolvedValue({ metadata: { lastUpdated: ts } })
       const w = await mountView([backend('a', { cacheConfig: enabledConfig })])
-      expect(w.find('.status-grid').text()).toContain(`Last Updated:${label}`)
+      expect(w.find('.status-grid').text()).toContain(`Last Updated${label}`)
       w.unmount()
     }
     cacheStore.getCache.mockResolvedValue(null)
     const w = await mountView([backend('a', { cacheConfig: enabledConfig })])
-    expect(w.find('.status-grid').text()).toContain('Last Updated:Never')
+    expect(w.find('.status-grid').text()).toContain('Last UpdatedNever')
   })
 })

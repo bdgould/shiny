@@ -19,10 +19,18 @@
           </div>
         </div>
         <div class="collapse-controls">
-          <button class="control-button" title="Expand all entities" @click="expandAll">
+          <button
+            class="control-button btn-secondary btn-sm"
+            title="Expand all entities"
+            @click="expandAll"
+          >
             Expand All
           </button>
-          <button class="control-button" title="Collapse all entities" @click="collapseAll">
+          <button
+            class="control-button btn-secondary btn-sm"
+            title="Collapse all entities"
+            @click="collapseAll"
+          >
             Collapse All
           </button>
         </div>
@@ -30,10 +38,13 @@
       <div class="entities-container">
         <div v-for="(entity, index) in entities" :key="index" class="entity-card">
           <div class="entity-header" @click="toggleEntity(index)">
-            <button class="collapse-button" :class="{ collapsed: collapsedEntities.has(index) }">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M8 11L3 6h10l-5 5z" />
-              </svg>
+            <button
+              class="collapse-button"
+              :class="{ collapsed: collapsedEntities.has(index) }"
+              :aria-expanded="!collapsedEntities.has(index)"
+              aria-label="Toggle entity"
+            >
+              <AppIcon name="chevron-down" :size="14" />
             </button>
             <CellValue :value="entity.subject" :type="entity.subjectType" class="entity-subject" />
             <span class="triple-count"
@@ -68,6 +79,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { rdfProcessor, type EntityGroup } from '@/services/rdf/rdfProcessor'
 import CellValue from './CellValue.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 
 const props = defineProps<{
   turtleData: string
@@ -145,13 +157,14 @@ watch(() => props.turtleData, parseAndGroup)
   align-items: center;
   justify-content: center;
   flex: 1;
+  padding: 24px;
   color: var(--color-text-secondary);
-  padding: 2rem;
   text-align: center;
 }
 
 .error {
   color: var(--color-error);
+  user-select: text;
 }
 
 .content-wrapper {
@@ -165,86 +178,65 @@ watch(() => props.turtleData, parseAndGroup)
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1rem;
-  background: var(--color-bg-header);
+  gap: 12px;
+  padding: 6px 12px 6px 14px;
   border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
 }
 
+/* Counts read as one line of running text: "12 entities · 40 statements" */
 .metrics {
   display: flex;
-  gap: 2rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
 }
 
 .metric {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.metric + .metric::before {
+  content: '·';
+  margin: 0 8px;
+  color: var(--color-text-tertiary);
 }
 
 .metric-value {
-  font-size: 1.5rem;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-primary);
-  line-height: 1.2;
-}
-
-.metric-label {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-top: 0.125rem;
 }
 
 .collapse-controls {
   display: flex;
-  gap: 0.5rem;
-}
-
-.control-button {
-  padding: 0.5rem 0.875rem;
-  background: var(--color-bg-main);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  color: var(--color-text-primary);
-  font-size: 0.8125rem;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s;
-}
-
-.control-button:hover {
-  background: var(--color-bg-hover);
-  border-color: var(--color-text-secondary);
+  gap: 6px;
 }
 
 .entities-container {
   flex: 1;
   overflow: auto;
-  padding: 1rem;
+  padding: 12px 14px;
 }
 
 .entity-card {
-  background: var(--color-bg-main);
   border: 1px solid var(--color-border);
-  border-radius: 6px;
-  margin-bottom: 1rem;
+  border-radius: var(--radius-md);
+  margin-bottom: 10px;
   overflow: hidden;
 }
 
 .entity-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0.75rem 1rem;
-  background: var(--color-bg-header);
-  border-bottom: 1px solid var(--color-border);
+  gap: 6px;
+  padding: 6px 12px 6px 8px;
+  background: var(--color-bg-subtle);
   font-weight: 600;
   cursor: pointer;
   user-select: none;
-  transition: background 0.2s;
+  transition: background-color var(--dur-fast) ease;
 }
 
 .entity-header:hover {
@@ -255,50 +247,47 @@ watch(() => props.turtleData, parseAndGroup)
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 20px;
+  height: 20px;
   padding: 0;
-  margin-right: 0.5rem;
   background: transparent;
   border: none;
+  border-radius: var(--radius-sm);
   color: var(--color-text-secondary);
-  cursor: pointer;
-  transition:
-    transform 0.2s,
-    color 0.2s;
   flex-shrink: 0;
+  transition: transform var(--dur-base) var(--ease-out);
 }
 
 .collapse-button.collapsed {
   transform: rotate(-90deg);
 }
 
-.collapse-button:hover {
-  color: var(--color-text-primary);
-}
-
 .entity-subject {
   flex: 1;
-  font-size: 0.95rem;
+  min-width: 0;
+  font-size: var(--text-base);
 }
 
 .triple-count {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-  background: var(--color-bg-main);
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  margin-left: 1rem;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
 }
 
 .entity-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-base);
 }
 
 .entity-table td {
-  padding: 0.75rem 1rem;
+  padding: 6px 12px;
   border-bottom: 1px solid var(--color-border);
   vertical-align: top;
+  line-height: 1.5;
 }
 
 .entity-table tr:last-child td {
@@ -306,15 +295,14 @@ watch(() => props.turtleData, parseAndGroup)
 }
 
 .predicate-cell {
-  width: 40%;
-  font-weight: 500;
+  width: 38%;
 }
 
-.object-cell {
-  width: 60%;
+.entity-table tr {
+  transition: background-color var(--dur-fast) ease;
 }
 
 .entity-table tr:hover {
-  background: var(--color-bg-hover);
+  background: var(--color-bg-subtle);
 }
 </style>

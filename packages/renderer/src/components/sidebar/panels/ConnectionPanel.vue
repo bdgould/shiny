@@ -1,13 +1,15 @@
 <template>
   <div class="connection-panel">
-    <BackendList v-if="!showForm" @add="handleAdd" @edit="handleEdit" />
-    <ConnectionForm
-      v-else
-      :backend="editingBackend"
-      :saving="isSaving"
-      @save="handleSave"
-      @cancel="handleCancel"
-    />
+    <Transition name="swap" mode="out-in">
+      <BackendList v-if="!showForm" @add="handleAdd" @edit="handleEdit" />
+      <ConnectionForm
+        v-else
+        :backend="editingBackend"
+        :saving="isSaving"
+        @save="handleSave"
+        @cancel="handleCancel"
+      />
+    </Transition>
   </div>
 </template>
 
@@ -176,7 +178,5 @@ async function handleSave(formData: BackendFormData) {
 <style scoped>
 .connection-panel {
   height: 100%;
-  display: flex;
-  flex-direction: column;
 }
 </style>

@@ -35,8 +35,15 @@
               placeholder="sk-..."
               autocomplete="off"
             />
-            <button type="button" class="btn-toggle-visibility" @click="showApiKey = !showApiKey">
-              {{ showApiKey ? '🙈' : '👁️' }}
+            <button
+              type="button"
+              class="btn-toggle-visibility btn-icon"
+              :title="showApiKey ? 'Hide API key' : 'Show API key'"
+              :aria-label="showApiKey ? 'Hide API key' : 'Show API key'"
+              :aria-pressed="showApiKey"
+              @click="showApiKey = !showApiKey"
+            >
+              <AppIcon :name="showApiKey ? 'eye-off' : 'eye'" :size="15" />
             </button>
           </div>
           <span class="help-text">Your API key will be stored in browser local storage</span>
@@ -66,7 +73,7 @@
               />
               <button
                 type="button"
-                class="btn-fetch-models"
+                class="btn-fetch-models btn-secondary"
                 :disabled="isFetchingModels || !settings.endpoint || !settings.apiKey"
                 @click="fetchModels"
               >
@@ -78,7 +85,7 @@
               <span>Use custom model name</span>
             </label>
           </div>
-          <span v-if="modelWarning" class="help-text warning">⚠️ {{ modelWarning }}</span>
+          <span v-if="modelWarning" class="help-text warning">{{ modelWarning }}</span>
           <span v-else class="help-text">
             {{
               availableModels.length > 0
@@ -210,7 +217,13 @@ FILTER(LANG(?label) = 'en')
         <h3>Test Connection</h3>
         <p class="help-text">Send a test request to verify your configuration</p>
 
-        <button class="btn-test" :disabled="isTesting || !settings.apiKey" @click="testConnection">
+        <button
+          class="btn-test btn-secondary"
+          :disabled="isTesting || !settings.apiKey"
+          @click="testConnection"
+        >
+          <span v-if="isTesting" class="spinner"></span>
+          <AppIcon v-else name="plug" :size="14" />
           {{ isTesting ? 'Testing...' : 'Test Endpoint' }}
         </button>
 
@@ -220,7 +233,8 @@ FILTER(LANG(?label) = 'en')
           :class="testResult.success ? 'success' : 'error'"
         >
           <div class="test-result-header">
-            {{ testResult.success ? '✅ Connection successful!' : '❌ Connection failed' }}
+            <AppIcon :name="testResult.success ? 'check-circle' : 'x-circle'" :size="15" />
+            {{ testResult.success ? 'Connection successful!' : 'Connection failed' }}
           </div>
           <div v-if="testResult.url" class="test-result-content">
             <strong>URL:</strong>
@@ -250,6 +264,7 @@ FILTER(LANG(?label) = 'en')
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/ui/AppIcon.vue'
 import { ref, onMounted } from 'vue'
 import {
   getAISettings,
@@ -416,84 +431,6 @@ async function testConnection() {
 </script>
 
 <style scoped>
-.settings-view {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--color-bg-main);
-}
-
-.settings-header {
-  padding: 24px;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-bg-header);
-  flex-shrink: 0;
-}
-
-.settings-header h2 {
-  margin: 0 0 8px 0;
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.settings-description {
-  margin: 0;
-  font-size: 14px;
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-}
-
-.settings-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 24px;
-  background: var(--color-bg-main);
-}
-
-.settings-section {
-  margin-bottom: 32px;
-}
-
-.settings-section h3 {
-  margin: 0 0 16px 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.form-group {
-  margin-bottom: 20px;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-text-primary);
-}
-
-.form-group input {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--color-bg-input);
-  color: var(--color-text-primary);
-  font-size: 14px;
-  font-family: inherit;
-  transition: border-color 0.15s ease;
-}
-
-.form-group input:focus {
-  outline: none;
-  border-color: var(--color-primary);
-}
-
 .password-input {
   position: relative;
   display: flex;
@@ -501,52 +438,14 @@ async function testConnection() {
 }
 
 .password-input input {
-  padding-right: 40px;
+  padding-right: 36px !important;
 }
 
 .btn-toggle-visibility {
   position: absolute;
-  right: 8px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-size: 16px;
-  padding: 4px 8px;
-  opacity: 0.6;
-  transition: opacity 0.15s ease;
-}
-
-.btn-toggle-visibility:hover {
-  opacity: 1;
-}
-
-.input-with-unit {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.input-with-unit input {
-  flex: 0 0 200px;
-}
-
-.unit {
-  font-size: 14px;
-  color: var(--color-text-secondary);
-  font-weight: 500;
-  min-width: 40px;
-}
-
-.help-text {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  line-height: 1.4;
-}
-
-.help-text.warning {
-  color: var(--color-warning);
+  right: 3px;
+  width: 26px;
+  height: 26px;
 }
 
 .model-input-container {
@@ -564,219 +463,56 @@ async function testConnection() {
 .model-input-group input,
 .model-input-group select {
   flex: 1;
-}
-
-.model-select {
-  padding: 8px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--color-bg-input);
-  color: var(--color-text-primary);
-  font-size: 14px;
-  font-family: inherit;
-  cursor: pointer;
-  transition: border-color 0.15s ease;
-}
-
-.model-select:focus {
-  outline: none;
-  border-color: var(--color-primary);
-}
-
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  user-select: none;
-}
-
-.checkbox-label input[type='checkbox'] {
-  width: auto;
-  cursor: pointer;
-}
-
-.checkbox-label span {
-  cursor: pointer;
-}
-
-.btn-fetch-models {
-  padding: 8px 16px;
-  background: var(--color-bg-hover);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.btn-fetch-models:hover:not(:disabled) {
-  background: var(--color-bg-input);
-  border-color: var(--color-primary);
-}
-
-.btn-fetch-models:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  min-width: 0;
 }
 
 .btn-test {
-  padding: 10px 20px;
-  background: var(--color-primary);
-  color: white;
-  border: none;
-  border-radius: 4px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
-.btn-test:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
-.btn-test:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
+/* The connection test reports several fields, so it stacks */
 .test-result {
-  margin-top: 16px;
-  padding: 16px;
-  border-radius: 6px;
-  font-size: 14px;
-}
-
-.test-result.success {
-  background: rgba(34, 197, 94, 0.1);
-  border: 1px solid rgba(34, 197, 94, 0.3);
-}
-
-.test-result.error {
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  animation: rise-in var(--dur-base) var(--ease-out) both;
 }
 
 .test-result-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-base);
   font-weight: 600;
-  margin-bottom: 8px;
-  color: var(--color-text-primary);
-}
-
-.test-result-content {
-  margin-top: 8px;
 }
 
 .test-result-content strong {
   display: block;
-  margin-bottom: 4px;
-  color: var(--color-text-primary);
+  margin-bottom: 2px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text-secondary);
 }
 
 .test-result-content p {
   margin: 0;
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
   line-height: 1.5;
   white-space: pre-wrap;
   word-wrap: break-word;
 }
 
 .url-text {
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  font-size: 12px;
-  background: var(--color-bg-input);
-  padding: 4px 8px;
-  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   word-break: break-all;
 }
 
-.settings-actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 32px;
-  padding-top: 24px;
-  border-top: 1px solid var(--color-border);
-}
-
-.btn-primary,
-.btn-secondary {
-  padding: 10px 20px;
-  border: none;
-  border-radius: 4px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.btn-primary {
-  background: var(--color-primary);
-  color: white;
-}
-
-.btn-primary:hover {
-  background: var(--color-primary-hover);
-}
-
-.btn-secondary {
-  background: transparent;
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-}
-
-.btn-secondary:hover {
-  background: var(--color-bg-hover);
-}
-
-.save-message {
-  margin-top: 16px;
-  padding: 12px;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.save-message.success {
-  background: rgba(34, 197, 94, 0.1);
-  color: rgb(34, 197, 94);
-  border: 1px solid rgba(34, 197, 94, 0.3);
-}
-
-.save-message.error {
-  background: rgba(239, 68, 68, 0.1);
-  color: rgb(239, 68, 68);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-}
-
-.context-textarea {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--color-bg-input);
-  color: var(--color-text-primary);
-  font-size: 13px;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  line-height: 1.5;
-  resize: vertical;
+.form-group textarea.context-textarea {
   min-height: 200px;
-  transition: border-color 0.15s ease;
-}
-
-.context-textarea:focus {
-  outline: none;
-  border-color: var(--color-primary);
-}
-
-.context-textarea::placeholder {
-  color: var(--color-text-secondary);
-  opacity: 0.6;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
 }
 </style>

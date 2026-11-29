@@ -9,7 +9,8 @@ describe('TopBar', () => {
   it('renders the app name, logo and subtitle', () => {
     const w = mount(TopBar)
     expect(w.find('h1').text()).toContain('Shiny')
-    expect(w.find('img').attributes('alt')).toBe('Shiny Logo')
+    // The wordmark beside it names the app, so the logo is decorative
+    expect(w.find('img').attributes('alt')).toBe('')
     expect(w.find('.subtitle').text()).toBe('SPARQL Client')
   })
 })
@@ -62,6 +63,24 @@ describe('FormatSelectorDialog', () => {
     expect(w.emitted('close')).toBeUndefined()
   })
 
+  it('closes on Escape only while open', async () => {
+    const w = mountDialog()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    expect(w.emitted('close')).toBeUndefined()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(w.emitted('close')).toHaveLength(1)
+
+    await w.setProps({ open: false })
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(w.emitted('close')).toHaveLength(1)
+
+    await w.setProps({ open: true })
+    const closes = w.emitted('close')
+    w.unmount()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(closes).toHaveLength(1)
+  })
+
   it.each(['.btn-close', '.btn-secondary', '.dialog-overlay'])(
     'closes via %s without selecting',
     async (selector) => {
@@ -100,7 +119,12 @@ describe('ToastContainer', () => {
     toast.error('Broken')
     await w.vm.$nextTick()
     const items = w.findAll('.toast')
-    expect(items.map((t) => t.find('.toast-icon').text())).toEqual(['ℹ', '✓', '⚠', '✕'])
+    expect(items.map((t) => t.find('.toast-icon').attributes('data-icon'))).toEqual([
+      'info',
+      'check-circle',
+      'alert',
+      'x-circle',
+    ])
     expect(items.map((t) => t.find('.toast-message').text())).toEqual([
       'Info msg',
       'Saved',

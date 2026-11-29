@@ -114,48 +114,19 @@ watch(() => [props.turtleData, props.format], serialize)
   align-items: center;
   justify-content: center;
   height: 100%;
+  padding: 24px;
   color: var(--color-text-secondary);
-  padding: 2rem;
   text-align: center;
 }
 
 .error {
   color: var(--color-error);
+  user-select: text;
 }
 
 .serialization-container {
   flex: 1;
   overflow: auto;
-  padding: 1rem;
-}
-
-.code-with-lines {
-  display: flex;
-  gap: 1rem;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  font-size: 0.875rem;
-  line-height: 1.6;
-}
-
-.line-numbers {
-  flex-shrink: 0;
-  user-select: none;
-  text-align: right;
-  color: var(--color-text-secondary);
-  padding-right: 1rem;
-  border-right: 1px solid var(--color-border);
-}
-
-.line-number {
-  line-height: 1.6;
-  min-width: 2.5rem;
-}
-
-.code-content {
-  flex: 1;
-  margin: 0;
-  color: var(--color-text-primary);
-  white-space: pre-wrap;
-  word-wrap: break-word;
+  padding: 12px 14px;
 }
 </style>

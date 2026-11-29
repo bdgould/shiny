@@ -10,7 +10,7 @@
       :title="showCopied ? 'Copied!' : value"
       @click="handleUriClick"
     >
-      {{ showCopied ? '✓ Copied!' : displayValue }}
+      {{ showCopied ? 'Copied!' : displayValue }}
     </a>
     <span
       v-else-if="type === 'literal'"
@@ -19,7 +19,7 @@
       :title="showCopied ? 'Copied!' : value"
       @click="handleCopyClick"
     >
-      {{ showCopied ? '✓ Copied!' : value }}
+      {{ showCopied ? 'Copied!' : value }}
       <span v-if="!showCopied && language" class="annotation">@{{ language }}</span>
       <span
         v-else-if="!showCopied && datatype && !isDefaultDatatype"
@@ -36,7 +36,7 @@
       :title="showCopied ? 'Copied!' : `_:${value}`"
       @click="handleBnodeClick"
     >
-      {{ showCopied ? '✓ Copied!' : `_:${value}` }}
+      {{ showCopied ? 'Copied!' : `_:${value}` }}
     </span>
     <span v-else-if="!value || value === ''" class="empty">-</span>
     <span v-else class="unknown">{{ value }}</span>
@@ -112,61 +112,47 @@ const handleBnodeClick = async () => {
 
 .clickable {
   cursor: pointer;
+  border-radius: var(--radius-sm);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 2px;
   transition:
-    color 0.2s,
-    background-color 0.2s,
-    opacity 0.2s;
+    color var(--dur-fast) ease,
+    text-decoration-color var(--dur-fast) ease;
 }
 
 .clickable:hover {
-  opacity: 0.8;
+  text-decoration-color: currentColor;
 }
 
 .clickable.copied {
-  color: #10b981 !important;
+  color: var(--color-success) !important;
   font-weight: 500;
+  text-decoration-color: transparent;
 }
 
 .uri-link {
-  color: var(--color-primary);
-  text-decoration: none;
-}
-
-.uri-link:hover {
-  color: var(--color-primary-hover);
-  text-decoration: underline;
+  color: var(--color-primary-text);
 }
 
 .literal {
-  color: #8b5cf6;
-  font-weight: 500;
-}
-
-.literal:hover {
-  text-decoration: underline;
+  color: var(--color-term-literal);
 }
 
 .annotation {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
-  margin-left: 0.25rem;
+  margin-left: 4px;
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
 }
 
 .bnode {
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  font-size: 0.875rem;
-  font-style: italic;
-  color: #f59e0b;
-  font-weight: 500;
-}
-
-.bnode:hover {
-  text-decoration: underline;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-term-bnode);
 }
 
 .empty {
-  color: var(--color-text-secondary);
-  font-style: italic;
+  color: var(--color-text-tertiary);
 }
 
 .unknown {

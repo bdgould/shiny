@@ -10,6 +10,10 @@ import { vi } from 'vitest'
 config.global.stubs = {
   // Stub teleport for modal/dialog components
   Teleport: true,
+  // Render transitions synchronously: happy-dom never fires transitionend,
+  // so an out-in swap would otherwise leave the old view mounted
+  transition: true,
+  'transition-group': true,
 }
 
 // Mock FileReader for file drag-drop tests

@@ -1,94 +1,92 @@
 <template>
   <div class="results-view">
-    <!-- Query Type Badge -->
-    <div v-if="queryType" class="query-type-badge">
-      {{ queryType }}
-    </div>
+    <!-- View toggle toolbar, with the query type on the right -->
+    <div v-if="queryType" class="view-toolbar">
+      <div class="view-switch" role="group" aria-label="Result view">
+        <!-- SELECT query views -->
+        <template v-if="queryType === 'SELECT'">
+          <button
+            :class="{ active: currentView === 'table' }"
+            class="view-button"
+            @click="queryStore.setSelectView('table')"
+          >
+            <TableIcon />
+            <span>Table</span>
+          </button>
+          <button
+            :class="{ active: currentView === 'json' }"
+            class="view-button"
+            @click="queryStore.setSelectView('json')"
+          >
+            <CodeIcon />
+            <span>JSON</span>
+          </button>
+        </template>
 
-    <!-- View Toggle Toolbar -->
-    <div class="view-toolbar">
-      <!-- SELECT query views -->
-      <template v-if="queryType === 'SELECT'">
-        <button
-          :class="{ active: currentView === 'table' }"
-          class="view-button"
-          @click="queryStore.setSelectView('table')"
-        >
-          <TableIcon />
-          <span>Table</span>
-        </button>
-        <button
-          :class="{ active: currentView === 'json' }"
-          class="view-button"
-          @click="queryStore.setSelectView('json')"
-        >
-          <CodeIcon />
-          <span>JSON</span>
-        </button>
-      </template>
+        <!-- CONSTRUCT/DESCRIBE query views -->
+        <template v-if="isConstruct">
+          <button
+            :class="{ active: currentView === 'entity-table' }"
+            class="view-button"
+            @click="queryStore.setConstructView('entity-table')"
+          >
+            <TableIcon />
+            <span>Entity View</span>
+          </button>
+          <button
+            :class="{ active: currentView === 'turtle' }"
+            class="view-button"
+            @click="queryStore.setConstructView('turtle')"
+          >
+            <span>Turtle</span>
+          </button>
+          <button
+            :class="{ active: currentView === 'ntriples' }"
+            class="view-button"
+            @click="queryStore.setConstructView('ntriples')"
+          >
+            <span>N-Triples</span>
+          </button>
+          <button
+            :class="{ active: currentView === 'nquads' }"
+            class="view-button"
+            @click="queryStore.setConstructView('nquads')"
+          >
+            <span>N-Quads</span>
+          </button>
+          <button
+            :class="{ active: currentView === 'jsonld' }"
+            class="view-button"
+            @click="queryStore.setConstructView('jsonld')"
+          >
+            <span>JSON-LD</span>
+          </button>
+        </template>
 
-      <!-- CONSTRUCT/DESCRIBE query views -->
-      <template v-if="isConstruct">
-        <button
-          :class="{ active: currentView === 'entity-table' }"
-          class="view-button"
-          @click="queryStore.setConstructView('entity-table')"
-        >
-          <TableIcon />
-          <span>Entity View</span>
-        </button>
-        <button
-          :class="{ active: currentView === 'turtle' }"
-          class="view-button"
-          @click="queryStore.setConstructView('turtle')"
-        >
-          <span>Turtle</span>
-        </button>
-        <button
-          :class="{ active: currentView === 'ntriples' }"
-          class="view-button"
-          @click="queryStore.setConstructView('ntriples')"
-        >
-          <span>N-Triples</span>
-        </button>
-        <button
-          :class="{ active: currentView === 'nquads' }"
-          class="view-button"
-          @click="queryStore.setConstructView('nquads')"
-        >
-          <span>N-Quads</span>
-        </button>
-        <button
-          :class="{ active: currentView === 'jsonld' }"
-          class="view-button"
-          @click="queryStore.setConstructView('jsonld')"
-        >
-          <span>JSON-LD</span>
-        </button>
-      </template>
-
-      <!-- ASK query views -->
-      <template v-if="queryType === 'ASK'">
-        <button
-          :class="{ active: currentView === 'badge' }"
-          class="view-button"
-          @click="queryStore.setAskView('badge')"
-        >
-          <span>Badge</span>
-        </button>
-        <button
-          :class="{ active: currentView === 'json' }"
-          class="view-button"
-          @click="queryStore.setAskView('json')"
-        >
-          <CodeIcon />
-          <span>JSON</span>
-        </button>
-      </template>
+        <!-- ASK query views -->
+        <template v-if="queryType === 'ASK'">
+          <button
+            :class="{ active: currentView === 'badge' }"
+            class="view-button"
+            @click="queryStore.setAskView('badge')"
+          >
+            <span>Badge</span>
+          </button>
+          <button
+            :class="{ active: currentView === 'json' }"
+            class="view-button"
+            @click="queryStore.setAskView('json')"
+          >
+            <CodeIcon />
+            <span>JSON</span>
+          </button>
+        </template>
+      </div>
+      <span class="query-type-badge badge accent">{{ queryType }}</span>
     </div>
 
     <!-- Dynamic View Rendering -->
-    <div class="view-content">
+    <div :key="`${queryType}:${currentView}`" class="view-content">
       <!-- SELECT views -->
       <SelectTableView
         v-if="queryType === 'SELECT' && currentView === 'table'"
@@ -194,56 +192,58 @@ const constructSerializationFormat = computed<'turtle' | 'ntriples' | 'nquads' |
   overflow: hidden;
 }
 
-.query-type-badge {
-  padding: 0.5rem 1rem;
-  background: var(--color-primary);
-  color: white;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  text-align: center;
-}
-
 .view-toolbar {
   display: flex;
-  gap: 0.25rem;
-  padding: 0.5rem;
-  background: var(--color-bg-header);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px;
   border-bottom: 1px solid var(--color-border);
   overflow-x: auto;
+  flex-shrink: 0;
+}
+
+/* Segmented control */
+.view-switch {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
 }
 
 .view-button {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.5rem 0.875rem;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
   background: transparent;
   color: var(--color-text-secondary);
-  border: 1px solid transparent;
-  border-radius: 4px;
-  font-size: 0.875rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
   font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
   white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
 }
 
 .view-button:hover {
-  background: var(--color-bg-hover);
   color: var(--color-text-primary);
 }
 
 .view-button.active {
-  background: var(--color-primary);
-  color: white;
-  border-color: var(--color-primary);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .view-button svg {
-  width: 16px;
-  height: 16px;
+  width: 13px;
+  height: 13px;
 }
 
 .view-content {

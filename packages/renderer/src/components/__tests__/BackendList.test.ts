@@ -117,7 +117,7 @@ describe('BackendList', () => {
     resolve({ valid: true })
     await flushPromises()
     expect(w.find('.spinner').exists()).toBe(false)
-    expect(w.find('.test-result').text()).toBe('✓ Connection successful')
+    expect(w.find('.test-result').text()).toBe('Connection successful')
     expect(w.find('.test-result').classes()).toContain('success')
 
     vi.advanceTimersByTime(5000)
@@ -130,13 +130,13 @@ describe('BackendList', () => {
     api.testConnection.mockResolvedValueOnce({ valid: false, error: '401' })
     await w.find('button[title="Test connection"]').trigger('click')
     await flushPromises()
-    expect(w.find('.test-result').text()).toBe('✗ 401')
+    expect(w.find('.test-result').text()).toBe('401')
     expect(w.find('.test-result').classes()).toContain('error')
 
     api.testConnection.mockRejectedValueOnce(new Error('ECONNREFUSED'))
     await w.find('button[title="Test connection"]').trigger('click')
     await flushPromises()
-    expect(w.find('.test-result').text()).toBe('✗ ECONNREFUSED')
+    expect(w.find('.test-result').text()).toBe('ECONNREFUSED')
   })
 
   it('deletes a backend only after confirmation', async () => {

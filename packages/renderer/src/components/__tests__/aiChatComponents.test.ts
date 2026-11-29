@@ -104,7 +104,7 @@ describe('AIChatMessage', () => {
     await btn.trigger('click')
     await flushPromises()
     expect(writeText).toHaveBeenCalledWith('SELECT * WHERE { ?s ?p "<x>" }')
-    expect(btn.text()).toBe('✓ Copied!')
+    expect(btn.text()).toBe('Copied')
     vi.advanceTimersByTime(2000)
     expect(btn.text()).toBe('Copy')
 
@@ -141,7 +141,7 @@ describe('ToolCallCard', () => {
     withBackend()
     const w = mount(ToolCallCard, { props: { toolCall: tool() } })
     expect(w.find('.tool-name').text()).toBe('Search Ontology')
-    expect(w.find('.tool-icon').text()).toBe('🔍')
+    expect(w.find('.tool-icon').attributes('data-icon')).toBe('search')
     expect(w.find('.status-badge').text()).toBe('Awaiting Approval')
     expect(w.find('.target-backend').text()).toContain('DBpedia')
     expect(w.find('.json-display').text()).toContain('"q": "Person"')
@@ -214,7 +214,7 @@ describe('ToolCallCard', () => {
       },
     })
     expect(w.find('.tool-name').text()).toBe('customTool')
-    expect(w.find('.tool-icon').text()).toBe('⚙')
+    expect(w.find('.tool-icon').attributes('data-icon')).toBe('wrench')
     expect(w.find('.latency-badge').text()).toBe('1.50s')
     await w.find('.tool-header').trigger('click')
     expect(w.find('.error-display').text()).toBe('kaboom')

@@ -30,40 +30,40 @@ const result = computed(() => props.result.boolean)
   align-items: center;
   justify-content: center;
   height: 100%;
-  padding: 2rem;
+  padding: 24px;
 }
 
 .ask-badge {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  padding: 3rem 4rem;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  gap: 14px;
+  padding: 18px 32px 18px 24px;
+  border: 1px solid;
+  border-radius: var(--radius-lg);
+  animation: pop-in var(--dur-slow) var(--ease-out) both;
 }
 
 .ask-badge.success {
-  background: #22c55e;
-  color: white;
+  background: var(--color-success-alpha);
+  border-color: var(--color-success-border);
+  color: var(--color-success);
 }
 
 .ask-badge.error {
-  background: #ef4444;
-  color: white;
+  background: var(--color-error-alpha);
+  border-color: var(--color-error-border);
+  color: var(--color-error);
 }
 
 .badge-icon {
-  width: 64px;
-  height: 64px;
-  opacity: 0.95;
+  width: 36px;
+  height: 36px;
 }
 
 .badge-text {
-  font-size: 3rem;
+  font-size: 32px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1;
 }
 </style>

@@ -32,7 +32,8 @@ let editor: monaco.editor.IStandaloneCodeEditor | null = null
 const modelCache = new Map<string, monaco.editor.ITextModel>()
 
 // Detect if user prefers dark mode
-const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
+const editorThemeFor = (dark: boolean) => (dark ? 'sparql-theme-dark' : 'sparql-theme-light')
 
 // Register SPARQL language with Monaco
 monaco.languages.register({ id: 'sparql' })
@@ -220,13 +221,23 @@ monaco.editor.defineTheme('sparql-theme-dark', {
     { token: 'comment', foreground: '6a9955', fontStyle: 'italic' },
   ],
   colors: {
-    'editor.background': '#1e1e1e',
-    'editor.foreground': '#d4d4d4',
-    'editorLineNumber.foreground': '#858585',
-    'editorLineNumber.activeForeground': '#c6c6c6',
-    'editor.lineHighlightBackground': '#2a2a2a',
+    // Keep in step with the dark tokens in assets/styles/tokens.css
+    'editor.background': '#18191c',
+    'editor.foreground': '#dcdde1',
+    'editorLineNumber.foreground': '#5f636d',
+    'editorLineNumber.activeForeground': '#a3a7b0',
+    'editor.lineHighlightBackground': '#212226',
+    'editor.lineHighlightBorder': '#00000000',
     'editor.selectionBackground': '#264f78',
-    'editorCursor.foreground': '#d4d4d4',
+    'editorCursor.foreground': '#74b3f6',
+    'editorIndentGuide.background1': '#26282d',
+    'editorWidget.background': '#24252a',
+    'editorWidget.border': '#41444c',
+    'editorSuggestWidget.background': '#24252a',
+    'editorSuggestWidget.border': '#41444c',
+    'editorSuggestWidget.selectedBackground': '#33353b',
+    'editorHoverWidget.background': '#24252a',
+    'editorHoverWidget.border': '#41444c',
   },
 })
 
@@ -244,13 +255,19 @@ monaco.editor.defineTheme('sparql-theme-light', {
     { token: 'comment', foreground: '008000', fontStyle: 'italic' },
   ],
   colors: {
+    // Keep in step with the light tokens in assets/styles/tokens.css
     'editor.background': '#ffffff',
-    'editor.foreground': '#1a1a1a',
-    'editorLineNumber.foreground': '#666666',
-    'editorLineNumber.activeForeground': '#333333',
-    'editor.lineHighlightBackground': '#f0f0f0',
-    'editor.selectionBackground': '#b3d4fc',
-    'editorCursor.foreground': '#1a1a1a',
+    'editor.foreground': '#16181d',
+    'editorLineNumber.foreground': '#9197a3',
+    'editorLineNumber.activeForeground': '#565c67',
+    'editor.lineHighlightBackground': '#f5f6f8',
+    'editor.lineHighlightBorder': '#00000000',
+    'editor.selectionBackground': '#b9d6fb',
+    'editorCursor.foreground': '#0b62c8',
+    'editorIndentGuide.background1': '#eceef2',
+    'editorWidget.border': '#c9ced6',
+    'editorSuggestWidget.border': '#c9ced6',
+    'editorHoverWidget.border': '#c9ced6',
   },
 })
 
@@ -1084,9 +1101,10 @@ onMounted(() => {
   editor = monaco.editor.create(editorContainer.value, {
     model: null, // We'll set the model separately
     language: 'sparql',
-    theme: prefersDark ? 'sparql-theme-dark' : 'sparql-theme-light',
-    fontSize: 14,
-    fontFamily: '"Monaco", "Menlo", "Ubuntu Mono", monospace',
+    theme: editorThemeFor(colorSchemeQuery.matches),
+    fontSize: 13,
+    fontFamily:
+      'ui-monospace, "SF Mono", "Menlo", "Monaco", "Cascadia Mono", "Ubuntu Mono", "Consolas", monospace',
     lineHeight: 1.6,
     minimap: { enabled: false },
     scrollBeyondLastLine: false,
@@ -1095,7 +1113,10 @@ onMounted(() => {
     wordWrap: 'on',
     renderWhitespace: 'selection',
     bracketPairColorization: { enabled: true },
-    padding: { top: 8, bottom: 8 },
+    padding: { top: 10, bottom: 10 },
+    smoothScrolling: true,
+    cursorSmoothCaretAnimation: 'on',
+    cursorBlinking: 'smooth',
   })
 
   // Set the model for the active tab
@@ -1143,8 +1164,17 @@ onMounted(() => {
     formatQuery()
   })
 
+  // Follow the OS appearance while the app is open
+  const handleColorSchemeChange = (event: MediaQueryListEvent) => {
+    monaco.editor.setTheme(editorThemeFor(event.matches))
+  }
+  colorSchemeQuery.addEventListener('change', handleColorSchemeChange)
+
   // Store cleanup function to call on unmount
-  const onUnmountCallbacks = [cleanupFormatMenu]
+  const onUnmountCallbacks = [
+    cleanupFormatMenu,
+    () => colorSchemeQuery.removeEventListener('change', handleColorSchemeChange),
+  ]
 
   // Watch for tab switches and update the editor model
   watch(

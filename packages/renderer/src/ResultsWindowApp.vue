@@ -4,45 +4,41 @@
       <div class="results-window-title">
         <h3>Results</h3>
         <span v-if="state.tabName" class="tab-name">{{ state.tabName }}</span>
+        <Transition name="fade">
+          <span v-if="state.isExecuting" class="run-status tabular">Running {{ elapsed }}</span>
+        </Transition>
       </div>
       <div class="results-actions">
         <button
           class="btn-icon"
           title="Save results…"
+          aria-label="Save results"
           :disabled="!canSaveResults()"
           @click="requestSave"
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M8 1v8.6l2.8-2.8 1 1L8 11.6 4.2 7.8l1-1L8 9.6V1z" />
-            <path d="M2 11h1.5v2.5h9V11H14v4H2z" />
-          </svg>
+          <AppIcon name="download" :size="15" />
         </button>
         <button
           class="btn-icon"
           title="Copy results…"
+          aria-label="Copy results"
           :disabled="!canSaveResults()"
           @click="requestCopy"
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M5 2h8v9h-1.5V3.5H5z" />
-            <path d="M3 5h8v9H3zm1.5 1.5v6h5v-6z" />
-          </svg>
+          <AppIcon name="copy" :size="15" />
         </button>
-        <button class="btn-secondary btn-pop-in" title="Pop back in" @click="popIn">
+        <button class="btn-secondary btn-sm btn-pop-in" title="Pop back in" @click="popIn">
           Pop back in
         </button>
       </div>
     </header>
-
-    <div class="results-content">
-      <div v-if="state.isExecuting" class="loading">Executing query...</div>
-      <div v-else-if="state.error" class="error">{{ state.error }}</div>
-      <div v-else-if="state.results" class="results">
-        <ResultsView :results="state.results" :query-type="queryType" />
-      </div>
-      <div v-else class="empty">No results yet. Execute a query in the main window.</div>
-    </div>
-
+    <ResultsBody
+      :is-executing="state.isExecuting"
+      :error="state.error"
+      :results="state.results"
+      :query-type="queryType"
+      empty-hint="Execute a query in the main window."
+    />
     <FormatSelectorDialog
       :formats="pickerFormats"
       :open="isPickerOpen"
@@ -56,11 +52,13 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, watch } from 'vue'
-import ResultsView from './components/results/ResultsView.vue'
+import ResultsBody from './components/results/ResultsBody.vue'
+import AppIcon from './components/ui/AppIcon.vue'
 import FormatSelectorDialog from './components/dialogs/FormatSelectorDialog.vue'
 import ToastContainer from './components/ui/ToastContainer.vue'
 import { useResultsExport } from './composables/useResultsExport'
 import { useKeyboardShortcuts } from './composables/useKeyboardShortcuts'
+import { useElapsedTime } from './composables/useElapsedTime'
 import type { QueryType } from './services/sparql/queryDetector'
 import type { ResultsWindowState } from './types/electron'
 
@@ -80,6 +78,7 @@ const state = reactive<ResultsWindowState>({
 })
 
 const queryType = computed(() => state.queryType as QueryType | null)
+const elapsed = useElapsedTime(computed(() => state.isExecuting))
 
 const {
   canSaveResults,
@@ -141,7 +140,9 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 1rem;
+  gap: 12px;
+  height: 40px;
+  padding: 0 10px 0 14px;
   background: var(--color-bg-header);
   border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
@@ -150,93 +151,38 @@ onUnmounted(() => {
 .results-window-title {
   display: flex;
   align-items: baseline;
-  gap: 0.75rem;
+  gap: 10px;
   min-width: 0;
 }
 
 .results-window-title h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-base);
   font-weight: 600;
   color: var(--color-text-primary);
 }
 
 .tab-name {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   color: var(--color-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.run-status {
+  font-size: var(--text-sm);
+  color: var(--color-primary-text);
+  white-space: nowrap;
+}
+
 .results-actions {
   display: flex;
-  gap: 0.5rem;
+  gap: 2px;
   align-items: center;
 }
 
-.btn-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.25rem;
-  background: transparent;
-  color: var(--color-text-secondary);
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-icon:hover:not(:disabled) {
-  background: var(--color-bg-main);
-  color: var(--color-text-primary);
-}
-
-.btn-icon:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.btn-secondary {
-  padding: 0.375rem 0.75rem;
-  background: var(--color-bg-main);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.btn-secondary:hover {
-  background: var(--color-bg-hover);
-  border-color: var(--color-text-secondary);
-}
-
-.results-content {
-  flex: 1;
-  overflow: auto;
-  padding: 1rem;
-  min-height: 0;
-}
-
-.results {
-  height: 100%;
-}
-
-.loading,
-.error,
-.empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: var(--color-text-secondary);
-}
-
-.error {
-  color: var(--color-error);
+.btn-pop-in {
+  margin-left: 6px;
 }
 </style>

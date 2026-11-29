@@ -1,6 +1,6 @@
 <template>
-  <div class="tab-bar">
-    <div class="tabs-container">
+  <div ref="tabBar" class="tab-bar">
+    <TransitionGroup name="tab" tag="div" class="tabs-container">
       <button
         v-for="tab in tabsStore.tabs"
         :key="tab.id"
@@ -14,12 +14,10 @@
           <SettingsIcon />
         </span>
         <span class="tab-name">{{ tab.name }}</span>
-        <span v-if="tab.isDirty" class="dirty-indicator">●</span>
-        <span v-if="tab.isExecuting" class="executing-indicator">
-          <svg class="spinner" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10" />
-          </svg>
+        <span v-if="tab.isExecuting" class="executing-indicator" title="Running">
+          <span class="spinner"></span>
         </span>
+        <span v-if="tab.isDirty" class="dirty-indicator" title="Unsaved changes"></span>
         <span
           class="tab-close"
           :title="`Close ${tab.name}`"
@@ -29,21 +27,41 @@
           @keydown.enter.stop="handleCloseTab(tab.id)"
           @keydown.space.stop="handleCloseTab(tab.id)"
         >
-          ×
+          <AppIcon name="close" :size="12" />
         </span>
       </button>
-    </div>
-    <button class="tab-new" title="New Query (Ctrl/Cmd+T)" @click="tabsStore.createTab()">+</button>
+    </TransitionGroup>
+    <button
+      class="tab-new"
+      title="New Query (Ctrl/Cmd+T)"
+      aria-label="New query"
+      @click="tabsStore.createTab()"
+    >
+      <AppIcon name="plus" :size="14" />
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { nextTick, ref, watch } from 'vue'
 import { useTabsStore } from '@/stores/tabs'
 import type { Tab } from '@/stores/tabs'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import SettingsIcon from '@/components/sidebar/icons/SettingsIcon.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 
 const tabsStore = useTabsStore()
+const tabBar = ref<HTMLElement | null>(null)
+
+// Keep the active tab in view when it changes: opened from history, settings, or a shortcut
+watch(
+  () => tabsStore.activeTabId,
+  async () => {
+    await nextTick()
+    const active = tabBar.value?.querySelector<HTMLElement>('.tab.active')
+    active?.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: 'smooth' })
+  }
+)
 
 // Register keyboard shortcut: Cmd+W (Mac) or Ctrl+W (Win/Linux) to close active tab
 useKeyboardShortcuts([
@@ -86,54 +104,45 @@ function getTabTooltip(tab: Tab): string {
 <style scoped>
 .tab-bar {
   display: flex;
-  align-items: center;
+  align-items: stretch;
+  height: 36px;
   background: var(--color-bg-header);
   border-bottom: 1px solid var(--color-border);
-  height: 36px;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .tabs-container {
   display: flex;
   flex: 1;
+  min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
-  gap: 0;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-border) transparent;
+  scrollbar-width: none;
 }
 
 .tabs-container::-webkit-scrollbar {
-  height: 4px;
-}
-
-.tabs-container::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.tabs-container::-webkit-scrollbar-thumb {
-  background: var(--color-border);
-  border-radius: 2px;
+  display: none;
 }
 
 .tab {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px;
-  background: var(--color-bg-header);
+  flex-shrink: 0;
+  min-width: 112px;
+  max-width: 200px;
+  padding: 0 6px 0 12px;
+  background: transparent;
   border: none;
   border-right: 1px solid var(--color-border);
   color: var(--color-text-secondary);
-  cursor: pointer;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   white-space: nowrap;
-  min-width: 120px;
-  max-width: 200px;
   transition:
-    background-color 0.15s,
-    color 0.15s;
-  position: relative;
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
 }
 
 .tab:hover {
@@ -144,31 +153,54 @@ function getTabTooltip(tab: Tab): string {
 .tab.active {
   background: var(--color-bg-main);
   color: var(--color-text-primary);
-  border-bottom: 2px solid var(--color-primary);
-  padding-bottom: 6px;
+}
+
+/* Active marker */
+.tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--color-primary);
+  opacity: 0;
+  transform: scaleX(var(--scale-enter));
+}
+
+/* Only the arriving marker animates, so two tabs never look active at once */
+.tab.active::after {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--dur-fast) ease,
+    transform var(--dur-base) var(--ease-out);
+}
+
+/* The active tab joins the surface below it */
+.tab.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--color-bg-main);
 }
 
 .tab-name {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.dirty-indicator {
-  color: var(--color-primary);
-  font-size: 1rem;
-  line-height: 1;
-  flex-shrink: 0;
+  text-align: left;
 }
 
 .settings-icon {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   flex-shrink: 0;
-  color: var(--color-text-secondary);
+  color: var(--color-text-tertiary);
 }
 
 .settings-icon :deep(svg) {
@@ -176,70 +208,51 @@ function getTabTooltip(tab: Tab): string {
   height: 100%;
 }
 
+.dirty-indicator {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-primary-text);
+  animation: pop-in var(--dur-base) var(--ease-out) both;
+}
+
 .executing-indicator {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
   flex-shrink: 0;
+  color: var(--color-primary-text);
 }
 
-.spinner {
-  width: 100%;
-  height: 100%;
-  animation: spin 1s linear infinite;
-}
-
-.spinner circle {
-  fill: none;
-  stroke: var(--color-primary);
-  stroke-width: 3;
-  stroke-dasharray: 50;
-  stroke-dashoffset: 25;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.executing-indicator .spinner {
+  width: 11px;
+  height: 11px;
+  border-width: 1.5px;
 }
 
 .tab-close {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  background: none;
-  border: none;
-  border-radius: 3px;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  font-size: 1.25rem;
-  line-height: 1;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-tertiary);
   opacity: 0;
   transition:
-    opacity 0.15s,
-    background-color 0.15s,
-    color 0.15s;
+    opacity var(--dur-fast) ease,
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
 }
 
-.tab:hover .tab-close {
-  opacity: 1;
-}
-
-.tab.active .tab-close {
+.tab:hover .tab-close,
+.tab.active .tab-close,
+.tab-close:focus-visible {
   opacity: 1;
 }
 
 .tab-close:hover {
-  background: var(--color-bg-hover);
+  background: var(--color-bg-active);
   color: var(--color-text-primary);
 }
 
@@ -248,22 +261,52 @@ function getTabTooltip(tab: Tab): string {
   align-items: center;
   justify-content: center;
   width: 36px;
-  height: 36px;
-  padding: 0;
-  background: var(--color-bg-header);
+  flex-shrink: 0;
+  background: transparent;
   border: none;
   border-left: 1px solid var(--color-border);
   color: var(--color-text-secondary);
-  cursor: pointer;
-  font-size: 1.25rem;
-  flex-shrink: 0;
   transition:
-    background-color 0.15s,
-    color 0.15s;
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
 }
 
 .tab-new:hover {
   background: var(--color-bg-hover);
   color: var(--color-text-primary);
+}
+
+.tab-new:active :deep(svg) {
+  transform: scale(0.85);
+}
+
+.tab-new :deep(svg) {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+/* Tabs open and close by width, so their neighbours slide instead of jumping */
+.tab-enter-active,
+.tab-leave-active {
+  overflow: hidden;
+  transition:
+    max-width var(--dur-layout) var(--ease-out),
+    min-width var(--dur-layout) var(--ease-out),
+    padding var(--dur-layout) var(--ease-out),
+    opacity var(--dur-base) ease;
+}
+
+.tab-leave-active {
+  transition-duration: min(var(--dur-layout), var(--dur-base));
+  pointer-events: none;
+}
+
+.tab-enter-from,
+.tab-leave-to {
+  max-width: 0;
+  min-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  border-right-width: 0;
+  opacity: 0;
 }
 </style>
