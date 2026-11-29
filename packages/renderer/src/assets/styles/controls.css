@@ -73,6 +73,8 @@
 .btn-ghost:active:not(:disabled),
 .btn-icon:active:not(:disabled) {
   transform: scale(var(--scale-press));
+  /* The dip in brightness still reads as a press when reduced motion removes the scale */
+  filter: brightness(0.9);
 }
 
 .btn-primary:disabled,

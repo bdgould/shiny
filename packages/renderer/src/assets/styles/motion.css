@@ -125,8 +125,9 @@
   transition: opacity var(--dur-fast) ease;
 }
 
+/* The sheet settles while the scrim is still fading, so text never snaps after the fade */
 .dialog-enter-active .dialog {
-  transition: transform var(--dur-slow) var(--ease-out);
+  transition: transform var(--dur-base) var(--ease-out);
 }
 
 .dialog-leave-active .dialog {
