@@ -3,9 +3,8 @@
     <div class="settings-header">
       <h2>Prefix Management</h2>
       <p class="settings-description">
-        Manage system-wide SPARQL prefixes that can be used in your queries. These prefixes must
-        still be explicitly added to your queries to work - autocomplete functionality will be added
-        in a future update.
+        Manage the SPARQL prefixes you use across queries. The editor offers them in autocomplete
+        and adds the PREFIX declaration to a query when you accept a term that needs one.
       </p>
     </div>
 
